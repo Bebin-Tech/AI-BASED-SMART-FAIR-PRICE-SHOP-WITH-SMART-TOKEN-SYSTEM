@@ -47,6 +47,9 @@ class Shop(CreatedAt, Base):
     district_id: Mapped[UUID] = mapped_column(ForeignKey("districts.id"), index=True)
     code: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str] = mapped_column(String(120))
+    locality: Mapped[str | None] = mapped_column(String(100))
+    address: Mapped[str | None] = mapped_column(String(240))
+    working_hours: Mapped[str | None] = mapped_column(String(120))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=true())
 
 

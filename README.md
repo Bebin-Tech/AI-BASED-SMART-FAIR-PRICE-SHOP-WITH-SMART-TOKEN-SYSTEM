@@ -8,8 +8,10 @@ Requires Docker Desktop with Docker Compose and access to Docker Hub, npm, and P
 
 ```powershell
 Copy-Item .env.example .env
-$secret = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-(Get-Content .env) -replace '^JWT_SECRET=$', "JWT_SECRET=$secret" | Set-Content -Encoding ascii .env
+foreach ($keyName in 'JWT_SECRET', 'RATION_CARD_KEY') {
+    $secret = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+    (Get-Content .env) -replace "^${keyName}=$", "${keyName}=$secret" | Set-Content -Encoding ascii .env
+}
 Remove-Variable secret
 docker compose up --build --detach --wait
 docker compose ps
@@ -20,7 +22,9 @@ Invoke-RestMethod http://localhost:5173/api/v1/health/ready
 
 Open [the React sign-in page](http://localhost:5173/) or [the FastAPI documentation](http://localhost:8000/docs). Customers can create an account in React. Administrators and staff sign in with accounts provisioned for their role. Select English or தமிழ் in the header to set the language for this browser. Postgres uses a named volume and is accessible to the Compose services. The Vite development server forwards requests under /api to FastAPI. Run docker compose down to stop the services and retain database data.
 
-Generate the signing secret once for each environment and keep the existing value across restarts. Existing local installations can add the JWT_SECRET line to their .env and run the same generation command. The API keeps its public health routes available when no signing secret is configured.
+Generate the secrets once for each environment and keep their values across restarts. Existing local installations can add any missing line with an empty value and run the same generation command. The API keeps its public health routes available when no signing secret is configured.
+
+The [customer portal guide](docs/customer-portal.md) explains shop catalog import, ration-card registration, and entitlement reads. To populate your local catalog, import approved shop details using the documented command.
 
 ## Provision the first government administrator
 

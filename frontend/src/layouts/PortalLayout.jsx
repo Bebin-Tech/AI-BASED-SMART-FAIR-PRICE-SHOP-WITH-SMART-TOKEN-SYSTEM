@@ -16,6 +16,10 @@ export function PortalLayout() {
   const links = [[root, 'portal'], [`${root}/account`, 'account']]
   if (shopRoles.includes(role)) links.push([`${root}/shops`, 'access'])
   if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'])
+  if (role === 'CUSTOMER') links.push(
+    [`${root}/profile`, 'customerProfile'], [`${root}/ration-card`, 'rationCard'],
+    [`${root}/shops`, 'findShops'], [`${root}/entitlements`, 'entitlements'],
+  )
 
   async function logout() {
     setPending(true)
@@ -35,7 +39,7 @@ export function PortalLayout() {
         <Brand />
         <p className="sidebar-role">{t(role)}</p>
         <nav aria-label={t('navigation')}>
-          {links.map(([url, label]) => <NavLink key={url} to={url} end>{t(label)}</NavLink>)}
+          {links.map(([url, label]) => <NavLink key={url} to={url} end={url === root}>{t(label)}</NavLink>)}
         </nav>
       </aside>
       <div className="portal-body">

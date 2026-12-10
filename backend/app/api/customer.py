@@ -1,0 +1,172 @@
+import hmac
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
+
+from app.api.dependencies import DB, Principal, require_roles
+from app.models.customer import Commodity, CustomerProfile, MonthlyEntitlement, RationCard
+from app.models.identity import AuditLog, District, Role, Shop, User
+from app.schemas.customer import (
+    Card, CardInput, DistrictPage, EntitlementItem, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary,
+)
+
+router = APIRouter(prefix="/api/v1/customer", tags=["customer"])
+Customer = Annotated[Principal, Depends(require_roles(Role.CUSTOMER))]
+PageSize = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0, le=100_000)]
+Search = Annotated[str, Query(max_length=120)]
+INDIA_TIME = ZoneInfo("Asia/Kolkata")
+
+
+def lock_customer(db: DB, user_id: UUID) -> None:
+    db.execute(select(User.id).where(User.id == user_id).with_for_update()).scalar_one()
+
+
+@router.get("/profile")
+def get_profile(db: DB, customer: Customer, response: Response) -> Profile | None:
+    response.headers["Cache-Control"] = "no-store"
+    return db.get(CustomerProfile, customer.user.id)
+
+
+@router.put("/profile")
+def save_profile(data: ProfileInput, db: DB, customer: Customer, response: Response) -> Profile:
+    user_id = customer.user.id
+    lock_customer(db, user_id)
+    if db.get(District, data.district_id) is None:
+        raise HTTPException(422, "District not found")
+    profile = db.get(CustomerProfile, user_id)
+    if profile is None:
+        profile = CustomerProfile(user_id=user_id, **data.model_dump())
+        db.add(profile)
+    else:
+        profile.full_name = data.full_name
+        profile.locality = data.locality
+        profile.district_id = data.district_id
+    db.add(AuditLog(actor_id=user_id, action="customer.profile_saved"))
+    result = Profile.model_validate(profile)
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+def card_response(card: RationCard) -> Card:
+    return Card(masked_number=f"•••• {card.number_suffix}", household_size=card.household_size)
+
+
+@router.get("/ration-card")
+def get_card(db: DB, customer: Customer, response: Response) -> Card | None:
+    response.headers["Cache-Control"] = "no-store"
+    card = db.scalar(select(RationCard).where(RationCard.user_id == customer.user.id))
+    return card_response(card) if card else None
+
+
+@router.put("/ration-card")
+def save_card(data: CardInput, db: DB, customer: Customer, request: Request, response: Response) -> Card:
+    user_id = customer.user.id
+    lock_customer(db, user_id)
+    card = db.scalar(select(RationCard).where(RationCard.user_id == user_id))
+    number = data.number.get_secret_value() if data.number is not None else None
+    digest = None
+    if number is not None:
+        key = request.app.state.settings.ration_card_key.encode()
+        if len(key) < 32:
+            raise HTTPException(503, "Ration card registration is not configured")
+        digest = hmac.new(key, number.encode(), "sha256").hexdigest()
+    if card is None:
+        if number is None:
+            raise HTTPException(422, "Ration card number required")
+        card = RationCard(
+            user_id=user_id, number_digest=digest,
+            number_suffix=number[-4:], household_size=data.household_size,
+        )
+        db.add(card)
+    else:
+        if digest is not None and not hmac.compare_digest(digest, card.number_digest):
+            raise HTTPException(409, "Ration card number is already registered")
+        card.household_size = data.household_size
+    db.add(AuditLog(actor_id=user_id, action="customer.ration_card_saved"))
+    result = card_response(card)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Ration card registration could not be completed") from None
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/districts")
+def list_districts(db: DB, customer: Customer, q: Search = "", limit: PageSize = 50, offset: Offset = 0) -> DistrictPage:
+    query = select(District)
+    if q.strip():
+        query = query.where(District.name.icontains(q.strip(), autoescape=True))
+    rows = list(db.scalars(query.order_by(District.name, District.id).offset(offset).limit(limit + 1)))
+    return DistrictPage(items=rows[:limit], has_more=len(rows) > limit)
+
+
+def active_shops():
+    return select(Shop, District.name).join(District, Shop.district_id == District.id).where(Shop.is_active.is_(True))
+
+
+def shop_summary(shop: Shop, district_name: str) -> ShopSummary:
+    return ShopSummary(
+        id=shop.id, code=shop.code, name=shop.name, locality=shop.locality, address=shop.address,
+        working_hours=shop.working_hours, district_id=shop.district_id, district_name=district_name,
+    )
+
+
+@router.get("/shops")
+def list_shops(
+    db: DB, customer: Customer, q: Search = "", district_id: UUID | None = None,
+    limit: PageSize = 12, offset: Offset = 0,
+) -> ShopPage:
+    query = active_shops()
+    if district_id:
+        query = query.where(Shop.district_id == district_id)
+    if term := q.strip():
+        conditions = [
+            column.icontains(term, autoescape=True)
+            for column in (Shop.name, Shop.code, Shop.locality, Shop.address, District.name)
+        ]
+        try:
+            conditions.append(Shop.id == UUID(term))
+        except ValueError:
+            pass
+        query = query.where(or_(*conditions))
+    rows = db.execute(query.order_by(Shop.name, Shop.id).offset(offset).limit(limit + 1)).all()
+    return ShopPage(items=[shop_summary(*row) for row in rows[:limit]], has_more=len(rows) > limit)
+
+
+@router.get("/shops/{shop_id}")
+def get_shop(shop_id: UUID, db: DB, customer: Customer) -> ShopSummary:
+    row = db.execute(active_shops().where(Shop.id == shop_id)).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Shop not found")
+    return shop_summary(*row)
+
+
+@router.get("/entitlements")
+def get_entitlements(db: DB, customer: Customer, response: Response) -> EntitlementPage:
+    response.headers["Cache-Control"] = "no-store"
+    month = datetime.now(INDIA_TIME).date().replace(day=1)
+    card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
+    if card_id is None:
+        return EntitlementPage(month=month, has_ration_card=False, items=[])
+    rows = db.execute(
+        select(MonthlyEntitlement, Commodity).join(Commodity).where(
+            MonthlyEntitlement.ration_card_id == card_id, MonthlyEntitlement.month == month,
+        ).order_by(Commodity.name, Commodity.id)
+    )
+    return EntitlementPage(month=month, has_ration_card=True, items=[
+        EntitlementItem(
+            commodity_id=commodity.id, name=commodity.name, name_ta=commodity.name_ta, unit=commodity.unit,
+            allocated_quantity=record.allocated_quantity, distributed_quantity=record.distributed_quantity,
+            remaining_quantity=record.allocated_quantity - record.distributed_quantity,
+        )
+        for record, commodity in rows
+    ])

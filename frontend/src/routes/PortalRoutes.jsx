@@ -9,6 +9,8 @@ import { CredentialsPage } from '../pages/CredentialsPage'
 import { PhonePage } from '../pages/PhonePage'
 import { AccountPage, OverviewPage, ShopsPage } from '../pages/PortalPages'
 import { ServiceStatus } from '../pages/ServiceStatus'
+import { EntitlementsPage, ProfilePage, RationCardPage } from '../pages/customer/CustomerRecords'
+import { ShopDetailsPage, ShopDiscoveryPage } from '../pages/customer/CustomerShops'
 import { rolePaths, shopRoles } from './roles'
 
 function MessagePage({ forbidden = false }) {
@@ -84,6 +86,15 @@ export function PortalRoutes() {
             <Route index element={<OverviewPage />} />
             <Route path="account" element={<AccountPage />} />
             {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
+            {role === 'CUSTOMER' && (
+              <>
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="ration-card" element={<RationCardPage />} />
+                <Route path="entitlements" element={<EntitlementsPage />} />
+                <Route path="shops" element={<ShopDiscoveryPage />} />
+                <Route path="shops/:shopId" element={<ShopDetailsPage />} />
+              </>
+            )}
             {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
             <Route path="*" element={<MessagePage />} />
           </Route>

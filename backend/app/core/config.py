@@ -11,6 +11,7 @@ class Settings:
     jwt_secret: str = ""
     secure_cookies: bool = True
     firebase_project_id: str = ""
+    ration_card_key: str = ""
 
 
 def load_settings() -> Settings:
@@ -31,4 +32,5 @@ def load_settings() -> Settings:
         jwt_secret=os.getenv("JWT_SECRET", ""),
         secure_cookies=os.getenv("AUTH_SECURE_COOKIES", "true").lower() != "false",
         firebase_project_id=os.getenv("FIREBASE_PROJECT_ID", ""),
+        ration_card_key=os.getenv("RATION_CARD_KEY", ""),
     )
