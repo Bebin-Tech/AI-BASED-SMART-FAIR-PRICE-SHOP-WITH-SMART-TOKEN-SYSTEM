@@ -18,6 +18,7 @@ import { WaitModelReport } from '../pages/queue/WaitEstimate'
 import { ShopAdminDashboard, ShopStaffDashboard } from '../pages/operations/ShopDashboard'
 import { ShopBookingsPage, ShopCustomersPage } from '../pages/operations/ShopRecords'
 import { AllocateEntitlementsPage, CommodityCatalogPage, ShopInventoryPage } from '../pages/inventory/InventoryPages'
+import { CommodityForecastPage, DemandForecastPage } from '../pages/inventory/DemandForecastPages'
 import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDistributionsPage } from '../pages/inventory/DistributionPages'
 import { rolePaths, shopRoles } from './roles'
 
@@ -108,6 +109,8 @@ export function PortalRoutes() {
               </>
             )}
             {role === 'SHOP_ADMIN' && <Route path="booking-slots" element={<ManageSlotsPage />} />}
+            {role === 'SHOP_ADMIN' && <Route path="forecast" element={<DemandForecastPage />} />}
+            {role === 'SHOP_ADMIN' && <Route path="forecast/:shopId/:commodityId" element={<CommodityForecastPage />} />}
             {role === 'SHOP_ADMIN' && <Route path="shops/:shopId/customers/:customerId/allocations" element={<AllocateEntitlementsPage />} />}
             {role === 'CUSTOMER' && (
               <>

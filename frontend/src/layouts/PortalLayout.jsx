@@ -20,7 +20,7 @@ export function PortalLayout() {
     [`${root}/verify-token`, 'verifyToken'], [`${root}/queue`, 'liveQueue'],
     [`${root}/inventory`, 'inventory'], [`${root}/distributions`, 'distributions'],
   )
-  if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'])
+  if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'], [`${root}/forecast`, 'demandForecast'])
   if (role === 'GOVERNMENT_ADMIN') links.push(
     [`${root}/status`, 'status'], [`${root}/commodities`, 'commodityCatalog'], [`${root}/wait-model`, 'waitModel'],
   )

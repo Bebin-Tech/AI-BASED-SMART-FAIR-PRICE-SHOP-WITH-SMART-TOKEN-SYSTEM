@@ -30,7 +30,10 @@ class Inventory(CreatedAt, UpdatedAt, Base):
 
 class Distribution(CreatedAt, Base):
     __tablename__ = "distribution_transactions"
-    __table_args__ = (Index("ix_distribution_shop_created", "shop_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_distribution_shop_created", "shop_id", "created_at"),
+        Index("ix_distribution_shop_month", "shop_id", "month"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     booking_id: Mapped[UUID] = mapped_column(ForeignKey("token_bookings.id"), unique=True)

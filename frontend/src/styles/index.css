@@ -157,6 +157,17 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
   body:has(.receipt-print) .portal-content { padding: 0; }
   .receipt-print { max-width: none; box-shadow: none; }
 }
+.forecast-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; margin-block: .7rem; }
+.forecast-toolbar .operator-filters { flex: 1 1 15rem; margin-block: .5rem; }
+.forecast-table table { min-width: 47rem; }
+.forecast-state { display: block; margin-top: .25rem; font-size: .82rem; font-weight: 650; color: #40516b; }
+.forecast-shortage { color: #9a3821; }
+.forecast-covered { color: #166053; }
+.forecast-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .7rem; margin: 1rem 0; }
+.forecast-metrics div { border: 1px solid var(--border); border-radius: .7rem; background: #f4f8fe; padding: .75rem; }
+.forecast-metrics dt { color: var(--muted); }
+.forecast-metrics dd { margin: .2rem 0 0; font-size: 1.13rem; font-weight: 750; }
+.stock-history-chart { width: 100%; min-width: 0; height: 18rem; margin-top: .6rem; }
 @media (max-width: 69rem) {
   .operator-workspace, .operator-workspace.admin-workspace { grid-template-columns: minmax(0, 1fr); }
 }

@@ -36,6 +36,8 @@ The [inventory and distribution guide](docs/inventory-distribution.md) covers co
 
 The [waiting-time prediction guide](docs/waiting-time-prediction.md) covers queue estimates, the training pipeline, simulated evaluation, retraining, and model provenance.
 
+The [stock demand forecasting guide](docs/stock-demand-forecasting.md) covers shop forecasts, stock utilization, replenishment recommendations, and CSV reports.
+
 ## Provision the first government administrator
 
 Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.

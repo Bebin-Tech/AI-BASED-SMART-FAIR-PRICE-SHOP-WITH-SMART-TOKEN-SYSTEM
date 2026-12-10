@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { saveBlob } from '../utils/download'
 
 const api = axios.create({ baseURL: '/api/v1', timeout: 10000 })
 const config = (token, signal) => ({ signal, headers: { Authorization: `Bearer ${token}` } })
@@ -17,14 +18,7 @@ export async function downloadToken(token, booking) {
   const { data } = await api.get(`/customer/bookings/${booking.id}/qr`, {
     ...config(token), responseType: 'blob',
   })
-  const url = URL.createObjectURL(data)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `${booking.token_number.replace(/[^a-z0-9-]/gi, '_')}.png`
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  saveBlob(data, `${booking.token_number.replace(/[^a-z0-9-]/gi, '_')}.png`)
 }
 
 export async function decodeQr(file) {
