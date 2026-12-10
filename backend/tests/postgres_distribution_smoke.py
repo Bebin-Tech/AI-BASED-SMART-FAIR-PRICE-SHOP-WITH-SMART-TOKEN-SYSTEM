@@ -22,6 +22,7 @@ from app.models.customer import Commodity, CustomerProfile, MonthlyEntitlement, 
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 from app.models.inventory import Distribution, DistributionItem, Inventory, StockTransaction
 from app.models.queue import QueueRecord, QueueStatus
+from app.models.prediction import WaitObservation
 from app.services.bookings import service_today
 
 BASE = "http://127.0.0.1:8000/api/v1"
@@ -158,7 +159,7 @@ def cleanup(engine, run):
         card_ids = select(RationCard.id).where(RationCard.user_id.in_(users))
         receipt_ids = select(Distribution.id).where(Distribution.shop_id.in_(shop_ids))
         db.execute(delete(DistributionItem).where(DistributionItem.distribution_id.in_(receipt_ids)))
-        for table in (StockTransaction, Distribution, Inventory, QueueRecord, TokenBooking, BookingSlot):
+        for table in (StockTransaction, Distribution, Inventory, WaitObservation, QueueRecord, TokenBooking, BookingSlot):
             db.execute(delete(table).where(table.shop_id.in_(shop_ids)))
         db.execute(delete(MonthlyEntitlement).where(MonthlyEntitlement.ration_card_id.in_(card_ids)))
         db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(users)))

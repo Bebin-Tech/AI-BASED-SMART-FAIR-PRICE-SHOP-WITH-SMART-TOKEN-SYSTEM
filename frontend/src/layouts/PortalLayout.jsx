@@ -21,7 +21,9 @@ export function PortalLayout() {
     [`${root}/inventory`, 'inventory'], [`${root}/distributions`, 'distributions'],
   )
   if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'])
-  if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'], [`${root}/commodities`, 'commodityCatalog'])
+  if (role === 'GOVERNMENT_ADMIN') links.push(
+    [`${root}/status`, 'status'], [`${root}/commodities`, 'commodityCatalog'], [`${root}/wait-model`, 'waitModel'],
+  )
   if (role === 'CUSTOMER') links.push(
     [`${root}/profile`, 'customerProfile'], [`${root}/ration-card`, 'rationCard'],
     [`${root}/shops`, 'findShops'], [`${root}/entitlements`, 'entitlements'], [`${root}/bookings`, 'bookings'],

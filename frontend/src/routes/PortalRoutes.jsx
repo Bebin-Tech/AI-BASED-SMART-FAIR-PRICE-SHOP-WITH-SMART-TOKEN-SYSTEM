@@ -14,6 +14,7 @@ import { ShopDetailsPage, ShopDiscoveryPage } from '../pages/customer/CustomerSh
 import { BookShopPage, BookingsPage, ReschedulePage } from '../pages/booking/BookingPages'
 import { ManageSlotsPage, VerifyTokenPage } from '../pages/booking/OperatorBooking'
 import { CustomerQueuePage, StaffQueuePage } from '../pages/queue/QueuePages'
+import { WaitModelReport } from '../pages/queue/WaitEstimate'
 import { ShopAdminDashboard, ShopStaffDashboard } from '../pages/operations/ShopDashboard'
 import { ShopBookingsPage, ShopCustomersPage } from '../pages/operations/ShopRecords'
 import { AllocateEntitlementsPage, CommodityCatalogPage, ShopInventoryPage } from '../pages/inventory/InventoryPages'
@@ -125,6 +126,7 @@ export function PortalRoutes() {
             )}
             {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="commodities" element={<CommodityCatalogPage />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="wait-model" element={<WaitModelReport />} />}
             <Route path="*" element={<MessagePage />} />
           </Route>
         </Route>

@@ -9,11 +9,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.ai.train_wait import training_loop
+from app.ai.wait_model import WaitModel
 from app.api.auth import router as auth_router
 from app.api.booking import router as booking_router
 from app.api.customer import router as customer_router
 from app.api.inventory import router as inventory_router
 from app.api.operations import router as operations_router
+from app.api.prediction import router as prediction_router
 from app.api.queue import router as queue_router
 from app.core.config import Settings, load_settings
 from app.database.connection import build_engine, check_connection
@@ -34,22 +37,29 @@ class Readiness(ServiceStatus):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     engine = build_engine(settings.database_url)
+    wait_model = WaitModel(settings.wait_model_dir)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         stop_expiry = asyncio.Event()
         expiry = asyncio.create_task(expiry_loop(engine, stop_expiry))
+        training = None
+        if wait_model.path is not None and settings.wait_train_seconds:
+            training = asyncio.create_task(training_loop(engine, wait_model, stop_expiry, settings.wait_train_seconds))
         try:
             yield
         finally:
             stop_expiry.set()
             await expiry
+            if training:
+                await training
             engine.dispose()
 
     app = FastAPI(title="AI-Based Smart Fair Price Shop with Smart Token System", lifespan=lifespan)
     app.state.engine = engine
     app.state.settings = settings
     app.state.queue_feed = QueueFeed(engine)
+    app.state.wait_model = wait_model
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -63,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(queue_router)
     app.include_router(operations_router)
     app.include_router(inventory_router)
+    app.include_router(prediction_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

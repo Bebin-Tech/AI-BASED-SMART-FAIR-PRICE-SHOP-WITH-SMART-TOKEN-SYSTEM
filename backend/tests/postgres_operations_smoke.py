@@ -19,6 +19,7 @@ from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import CustomerProfile, RationCard
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 from app.models.queue import QueueRecord
+from app.models.prediction import WaitObservation
 from app.services.bookings import service_today
 
 BASE = "http://127.0.0.1:8000/api/v1"
@@ -116,7 +117,7 @@ def cleanup(engine, run):
     with Session(engine) as db:
         users = db.scalars(select(User.id).where(User.email.startswith(f"phase7-{run}-", autoescape=True))).all()
         shops = db.scalars(select(Shop.id).where(Shop.code.in_([f"OPSA-{run}", f"OPSB-{run}"]))).all()
-        for table in (QueueRecord, TokenBooking, BookingSlot):
+        for table in (WaitObservation, QueueRecord, TokenBooking, BookingSlot):
             db.execute(delete(table).where(table.shop_id.in_(shops)))
         db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(users)))
         for table in (RationCard, CustomerProfile, AuthSession, ShopAssignment):

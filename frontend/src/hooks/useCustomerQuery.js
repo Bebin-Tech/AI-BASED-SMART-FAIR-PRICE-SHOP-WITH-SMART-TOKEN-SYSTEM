@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../context/auth'
 import { readCustomer, readDistricts } from '../services/customer'
 
@@ -34,8 +34,6 @@ export function useResourceQuery(path, load) {
     return () => controller.abort()
   }, [authorized, path, load, attempt])
 
-  return {
-    ...result,
-    retry: () => setAttempt(previous => previous + 1),
-  }
+  const retry = useCallback(() => setAttempt(previous => previous + 1), [])
+  return { ...result, retry }
 }

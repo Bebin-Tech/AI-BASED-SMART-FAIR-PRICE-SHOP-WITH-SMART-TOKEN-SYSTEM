@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from app.ai.features import observe_check_in
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.identity import AuditLog, Shop
 from app.models.queue import RUNNING, QueueRecord, QueueStatus
@@ -93,6 +94,7 @@ def enqueue(db: Session, booking: TokenBooking, now: datetime, actor_id: UUID) -
     db.add(entry)
     booking.status = TokenStatus.WAITING
     booking.confirmed_at = booking.confirmed_at or now
+    observe_check_in(db, entry, now)
     db.add(AuditLog(actor_id=actor_id, target_id=booking.id, action="token.confirmed"))
     return entry
 

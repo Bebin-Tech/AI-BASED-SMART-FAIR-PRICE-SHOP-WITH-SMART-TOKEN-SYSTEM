@@ -2,7 +2,7 @@ from alembic import context
 
 from app.core.config import load_settings
 from app.database.connection import build_engine
-from app.models import booking, customer, inventory, queue  # Registers domain tables in Base.metadata.
+from app.models import booking, customer, inventory, prediction, queue  # Registers domain tables in Base.metadata.
 from app.models.identity import Base
 
 settings = load_settings()

@@ -8,3 +8,5 @@ dist/
 playwright-report/
 test-results/
 *.db
+*.joblib
+local-models/

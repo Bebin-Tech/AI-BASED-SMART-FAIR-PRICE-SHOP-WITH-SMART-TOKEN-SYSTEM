@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/language'
 import { useLiveQueue } from '../../hooks/useLiveQueue'
 import { writeBooking } from '../../services/bookings'
 import { OperatorShop } from '../../layouts/OperatorShop'
+import { WaitEstimate } from './WaitEstimate'
 import { rolePaths } from '../../routes/roles'
 
 function QueueConnection({ queue }) {
@@ -52,6 +53,7 @@ export function CustomerQueuePage() {
               </>
             )}
           </div>
+          {data.position !== null && <WaitEstimate key={`${id}:${data.position}`} tokenId={id} />}
           <QueueSummary data={data} />
         </>
       )}

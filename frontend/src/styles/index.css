@@ -118,6 +118,8 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
 .queue-summary h2 { font-size: .9rem; }
 .queue-summary p { font-weight: 700; overflow-wrap: anywhere; }
 .queue-customer { margin-top: .8rem; background: #eef5ff; }
+.wait-estimate { margin-top: .85rem; padding: 1rem; background: #f3f7ff; border-radius: .7rem; border: 1px solid var(--border); }
+.wait-estimate .wait-value { font-size: 1.5rem; font-weight: 750; color: var(--blue); }
 .operator-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
 .operator-picker { min-width: min(16rem, 100%); max-width: 100%; }
 .operator-filters { display: flex; align-items: end; gap: .7rem; margin-block: 1rem; flex-wrap: wrap; }

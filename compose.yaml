@@ -24,10 +24,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       RATION_CARD_KEY: ${RATION_CARD_KEY:-}
       TOKEN_QR_KEY: ${TOKEN_QR_KEY:-}
+      WAIT_MODEL_DIR: /var/lib/fair-price-models
+      WAIT_TRAIN_SECONDS: ${WAIT_TRAIN_SECONDS:-120}
       AUTH_SECURE_COOKIES: ${AUTH_SECURE_COOKIES:-false}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - waitmodels:/var/lib/fair-price-models
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +60,4 @@ services:
       retries: 10
 volumes:
   pgdata:
+  waitmodels:

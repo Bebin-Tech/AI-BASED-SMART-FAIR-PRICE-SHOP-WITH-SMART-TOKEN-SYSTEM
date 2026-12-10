@@ -13,6 +13,8 @@ class Settings:
     firebase_project_id: str = ""
     ration_card_key: str = ""
     token_qr_key: str = ""
+    wait_model_dir: str | None = None
+    wait_train_seconds: int = 120
 
 
 def load_settings() -> Settings:
@@ -35,4 +37,6 @@ def load_settings() -> Settings:
         firebase_project_id=os.getenv("FIREBASE_PROJECT_ID", ""),
         ration_card_key=os.getenv("RATION_CARD_KEY", ""),
         token_qr_key=os.getenv("TOKEN_QR_KEY", ""),
+        wait_model_dir=os.getenv("WAIT_MODEL_DIR") or None,
+        wait_train_seconds=max(0, int(os.getenv("WAIT_TRAIN_SECONDS", "120"))),
     )

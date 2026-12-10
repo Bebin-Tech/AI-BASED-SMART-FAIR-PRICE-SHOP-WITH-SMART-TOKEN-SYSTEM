@@ -23,6 +23,7 @@ class QueueRecord(CreatedAt, Base):
     __tablename__ = "queue_records"
     __table_args__ = (
         Index("ix_queue_shop_day_fifo", "shop_id", "service_date", "status", "checked_in_at"),
+        Index("ix_queue_shop_finished_at", "shop_id", "finished_at"),
         Index("uq_queue_serving_shop_day", "shop_id", "service_date", unique=True,
               postgresql_where=serving_condition, sqlite_where=serving_condition),
     )
