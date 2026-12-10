@@ -14,7 +14,7 @@ services:
       retries: 10
   api:
     build: ./backend
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --ws-max-size 4096"]
     environment:
       POSTGRES_HOST: db
       POSTGRES_DB: ${POSTGRES_DB}

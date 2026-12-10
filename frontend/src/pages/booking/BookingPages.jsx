@@ -150,6 +150,7 @@ function BookingCard({ booking, refresh }) {
       <p className="muted">{formatSlot(booking, language)}</p>
       <p><strong>{t(booking.status)}</strong></p>
       <div className="booking-actions">
+        <Link className="secondary" to={`${booking.id}/queue`}>{t('viewQueue')}</Link>
         {booking.has_qr && <button className="secondary" disabled={pending} onClick={() => handle('download')}>{t('downloadQr')}</button>}
         {booking.can_manage && <>
           <Link className="secondary" to={`${booking.id}/reschedule`}>{t('reschedule')}</Link>

@@ -11,10 +11,11 @@ from app.api.dependencies import DB, Principal, require_roles, require_shop_acce
 from app.models.booking import EXPIRABLE, BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import RationCard
 from app.models.identity import AuditLog, Role, Shop
+from app.models.queue import QueueRecord, QueueStatus
 from app.schemas.booking import (
     BookingInput, BookingPage, BookingView, DailyLimit, QRInput, SlotDay, SlotInput, SlotView, VerifiedToken,
 )
-from app.services import bookings
+from app.services import bookings, queues
 from app.services.token_qr import qr_key, qr_png, token_id_from_qr
 
 router = APIRouter(prefix="/api/v1", tags=["token booking"])
@@ -33,7 +34,7 @@ def booking_select():
 def own_booking(db: DB, customer: Customer, token_id: UUID, *, lock: bool = False):
     query = booking_select().where(TokenBooking.id == token_id, TokenBooking.customer_id == customer.user.id)
     if lock:
-        query = query.with_for_update(of=TokenBooking)
+        query = query.with_for_update(of=TokenBooking).execution_options(populate_existing=True)
     row = db.execute(query).one_or_none()
     if row is None:
         raise HTTPException(404, "Token not found")
@@ -164,8 +165,9 @@ def book(data: BookingInput, customer: Customer, db: DB) -> BookingView:
 def cancel(token_id: UUID, customer: Customer, db: DB) -> BookingView:
     user_id = customer.user.id
     bookings.lock_customer(db, user_id)
-    booking, slot, shop = own_booking(db, customer, token_id, lock=True)
+    _, _, shop = own_booking(db, customer, token_id)
     db.execute(select(Shop.id).where(Shop.id == shop.id).with_for_update()).scalar_one()
+    booking, slot, shop = own_booking(db, customer, token_id, lock=True)
     now = bookings.now_utc()
     if booking.status != TokenStatus.CANCELLED:
         if not bookings.booking_view(booking, slot, shop, now).can_manage:
@@ -180,8 +182,9 @@ def cancel(token_id: UUID, customer: Customer, db: DB) -> BookingView:
 def reschedule(token_id: UUID, data: BookingInput, customer: Customer, db: DB) -> BookingView:
     user_id = customer.user.id
     bookings.lock_customer(db, user_id)
-    old, old_slot, old_shop = own_booking(db, customer, token_id, lock=True)
+    _, _, old_shop = own_booking(db, customer, token_id)
     shop = bookings.shop_for_booking(db, old_shop.id, lock=True)
+    old, old_slot, _ = own_booking(db, customer, token_id, lock=True)
     now = bookings.now_utc()
     replacement = db.execute(booking_select().where(TokenBooking.replaces_id == old.id)).one_or_none()
     if replacement is not None and replacement[0].slot_id == data.slot_id:
@@ -214,6 +217,7 @@ def download_qr(token_id: UUID, customer: Customer, db: DB, key: QRKey) -> Respo
 @router.post("/shops/{shop_id}/tokens/verify")
 def verify_qr(shop_id: UUID, data: QRInput, db: DB, operator: ShopOperator, key: QRKey) -> VerifiedToken:
     token_id = token_id_from_qr(key, data.code.get_secret_value())
+    bookings.shop_for_booking(db, shop_id, lock=True)
     row = db.execute(booking_select().where(
         TokenBooking.id == token_id, TokenBooking.shop_id == shop_id, Shop.is_active.is_(True),
     ).with_for_update(of=TokenBooking)).one_or_none()
@@ -221,12 +225,15 @@ def verify_qr(shop_id: UUID, data: QRInput, db: DB, operator: ShopOperator, key:
         raise HTTPException(404, "Token not found at this shop")
     booking, slot, shop = row
     now = bookings.now_utc()
-    if not bookings.utc(slot.starts_at) <= now < bookings.utc(slot.ends_at) or booking.status not in EXPIRABLE:
+    if not bookings.utc(slot.starts_at) <= now < bookings.utc(slot.ends_at) or booking.status in (
+        TokenStatus.CANCELLED, TokenStatus.EXPIRED, TokenStatus.NO_SHOW, TokenStatus.COMPLETED,
+    ):
         raise HTTPException(409, "This token cannot be verified for collection")
-    if booking.status == TokenStatus.BOOKED:
-        booking.status = TokenStatus.CONFIRMED
-        booking.confirmed_at = now
-        db.add(AuditLog(actor_id=operator.user.id, target_id=booking.id, action="token.confirmed"))
+    entry = db.scalar(select(QueueRecord).where(QueueRecord.booking_id == booking.id))
+    if entry is None and booking.status in EXPIRABLE:
+        queues.enqueue(db, booking, now, operator.user.id)
+    elif entry is None or entry.status == QueueStatus.NO_SHOW:
+        raise HTTPException(409, "This token cannot be verified for collection")
     result = VerifiedToken(id=booking.id, token_number=bookings.number_label(shop, booking),
                            status=booking.status, confirmed_at=bookings.utc(booking.confirmed_at))
     db.commit()

@@ -12,7 +12,7 @@ An authenticated customer with a registered ration card can reserve one active b
 
 My bookings shows the collection time, status, and unique shop/day token number. Download QR token saves a PNG. Before the original slot starts, a booked token can be cancelled or rescheduled to another available slot at the same shop. Cancellation releases capacity. Rescheduling preserves the original record, assigns a new daily token number, and invalidates the previous QR. A failed replacement leaves the original booking intact.
 
-At the assigned shop, staff or a shop administrator opens Verify QR token and selects the customer's PNG or JPEG QR image. The browser decodes the image and submits its signed payload. FastAPI checks the signature and expiry, the persisted booking, the caller's shop assignment, and the collection window before marking a token confirmed. Repeated verification returns the original confirmation during the slot. No ration distribution is recorded at check-in.
+At the assigned shop, staff or a shop administrator opens Verify QR token and selects the customer's PNG or JPEG QR image. The browser decodes the image and submits its signed payload. FastAPI checks the signature and expiry, the persisted booking, the caller's shop assignment, and the collection window before checking the customer in. Repeated scans during the slot preserve the original check-in. Staff use the [live queue](live-queues.md) to call tokens.
 
 The QR expires at the end of the slot. The service rejects expired tokens immediately and records expiry in the database through a background sweep or the customer's booking history and booking actions. The QR contains the opaque token ID, expiry, and issuer/audience metadata.
 

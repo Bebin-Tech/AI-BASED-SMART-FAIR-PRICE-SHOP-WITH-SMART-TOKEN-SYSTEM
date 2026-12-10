@@ -20,6 +20,7 @@ from app.database.connection import build_engine
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import RationCard
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
+from app.models.queue import QueueRecord
 from app.services.bookings import service_today
 
 
@@ -128,6 +129,7 @@ def cleanup(engine, run):
         users = db.scalars(select(User.id).where(User.email.startswith(prefix, autoescape=True))).all()
         shop_id = db.scalar(select(Shop.id).where(Shop.code == f"TEST-{run}"))
         if shop_id:
+            db.execute(delete(QueueRecord).where(QueueRecord.shop_id == shop_id))
             db.execute(delete(TokenBooking).where(TokenBooking.shop_id == shop_id))
             db.execute(delete(BookingSlot).where(BookingSlot.shop_id == shop_id))
         db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(users)))

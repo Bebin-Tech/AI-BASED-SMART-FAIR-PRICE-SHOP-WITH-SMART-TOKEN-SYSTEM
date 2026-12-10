@@ -28,6 +28,8 @@ The [customer portal guide](docs/customer-portal.md) explains shop catalog impor
 
 The [token booking guide](docs/token-booking.md) covers slot setup, daily limits, booking changes, QR download and verification, and the PostgreSQL concurrency tests.
 
+The [live queue guide](docs/live-queues.md) covers customer check-in and queue tracking, staff calls, WebSocket configuration, and the live concurrency tests.
+
 ## Provision the first government administrator
 
 Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.

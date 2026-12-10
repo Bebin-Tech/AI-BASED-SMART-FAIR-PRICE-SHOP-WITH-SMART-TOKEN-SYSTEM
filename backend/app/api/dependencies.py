@@ -47,8 +47,12 @@ def current_principal(
 ) -> Principal:
     if credentials is None:
         raise unauthorized()
+    return resolve_principal(db, key, credentials.credentials)
+
+
+def resolve_principal(db: Session, key: str, token: str) -> Principal:
     try:
-        claims = read_access_token(key, credentials.credentials)
+        claims = read_access_token(key, token)
         user_id, session_id = UUID(claims["sub"]), UUID(claims["sid"])
     except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError):
         raise unauthorized() from None
@@ -85,10 +89,16 @@ def require_shop_access(
     principal: Annotated[Principal, Depends(require_roles(Role.GOVERNMENT_ADMIN, Role.SHOP_ADMIN, Role.SHOP_STAFF))],
     db: DB,
 ) -> Principal:
+    check_shop_access(shop_id, principal, db)
+    return principal
+
+
+def check_shop_access(shop_id: UUID, principal: Principal, db: Session) -> None:
     if principal.user.role == Role.GOVERNMENT_ADMIN:
         shop = db.get(Shop, shop_id)
         if shop is None or not shop.is_active:
             raise HTTPException(404, "Shop not found")
-    elif db.scalar(active_assignment(principal.user.id).where(ShopAssignment.shop_id == shop_id)) is None:
+    elif principal.user.role not in (Role.SHOP_ADMIN, Role.SHOP_STAFF) or db.scalar(
+        active_assignment(principal.user.id).where(ShopAssignment.shop_id == shop_id)
+    ) is None:
         raise HTTPException(403, "Access denied")
-    return principal

@@ -5,7 +5,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -53,16 +53,24 @@ def shop_for_booking(db: Session, shop_id: UUID, *, lock: bool = False) -> Shop:
 
 def expire_tokens(db: Session, now: datetime, customer_id: UUID | None = None) -> None:
     ended_slots = select(BookingSlot.id).where(BookingSlot.ends_at <= now)
-    query = update(TokenBooking).where(TokenBooking.status.in_(EXPIRABLE), TokenBooking.slot_id.in_(ended_slots))
+    query = update(TokenBooking).where(or_(
+        and_(TokenBooking.status.in_(EXPIRABLE), TokenBooking.slot_id.in_(ended_slots)),
+        and_(TokenBooking.status.in_((TokenStatus.WAITING, TokenStatus.NOW_SERVING)),
+             TokenBooking.service_date < service_today(now)),
+    ))
     if customer_id is not None:
         query = query.where(TokenBooking.customer_id == customer_id)
     db.execute(query.values(status=TokenStatus.EXPIRED), execution_options={"synchronize_session": False})
 
 
 async def expiry_loop(engine: Engine, stop: asyncio.Event) -> None:
+    from app.services.queues import close_previous_days
+
     def sweep() -> None:
         with Session(engine) as db, db.begin():
-            expire_tokens(db, now_utc())
+            now = now_utc()
+            close_previous_days(db, now)
+            expire_tokens(db, now)
 
     while not stop.is_set():
         try:
@@ -79,7 +87,10 @@ def number_label(shop: Shop, booking: TokenBooking) -> str:
 
 
 def booking_view(booking: TokenBooking, slot: BookingSlot, shop: Shop, now: datetime) -> BookingView:
-    expired = booking.status in EXPIRABLE and utc(slot.ends_at) <= now
+    expired = (
+        booking.status in EXPIRABLE and utc(slot.ends_at) <= now
+        or booking.status in (TokenStatus.WAITING, TokenStatus.NOW_SERVING) and booking.service_date < service_today(now)
+    )
     status = TokenStatus.EXPIRED if expired else booking.status
     return BookingView(
         id=booking.id, shop_id=shop.id, shop_name=shop.name, token_number=number_label(shop, booking),

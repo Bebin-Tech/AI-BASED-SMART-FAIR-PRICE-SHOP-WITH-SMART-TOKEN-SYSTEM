@@ -166,8 +166,11 @@ def test_qr_is_a_png_confirmed_only_at_assigned_shop_and_expired(fixture):
     assert client.post(f"{token_path}/cancel", headers=customer).status_code == 409
     first = client.post(verify_url, headers=staff, json={"code": code})
     assert first.status_code == 200, first.text
-    assert first.json()["status"] == "CONFIRMED"
+    assert first.json()["status"] == "WAITING"
     assert client.post(verify_url, headers=staff, json={"code": code}).json() == first.json()
+    queue_url = f"{SHOPS}/{shop}/queue"
+    entry = client.post(f"{queue_url}/call-next", headers=staff).json()["serving"]["id"]
+    assert client.post(f"{queue_url}/{entry}/finish", headers=staff, json={"disposition": "COMPLETED"}).status_code == 200
     clock[0] = datetime.fromisoformat(slot["ends_at"])
     assert client.post(verify_url, headers=staff, json={"code": code}).status_code == 409
     assert client.get(f"{token_path}/qr", headers=customer).status_code == 409

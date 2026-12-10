@@ -113,6 +113,11 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
 .slot-choice:has(input:disabled) { opacity: .65; }
 .booking-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .booking-actions .secondary { font-size: .88rem; }
+.queue-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .6rem; margin: 1rem 0; }
+.queue-summary > div, .queue-customer { padding: .8rem; border: 1px solid var(--border); border-radius: .65rem; }
+.queue-summary h2 { font-size: .9rem; }
+.queue-summary p { font-weight: 700; overflow-wrap: anywhere; }
+.queue-customer { margin-top: .8rem; background: #eef5ff; }
 
 @media (max-width: 48rem) {
   .public-main { grid-template-columns: 1fr; max-width: 38rem; }

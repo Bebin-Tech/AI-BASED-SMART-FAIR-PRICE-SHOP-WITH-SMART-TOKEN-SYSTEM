@@ -7,7 +7,7 @@ import { collectionDate, formatSlot } from '../../utils/bookingTimes'
 import { LoadState } from '../customer/CustomerRecords'
 import { bookingError } from './BookingPages'
 
-function OperatorShop({ children, title }) {
+export function OperatorShop({ children, title }) {
   const { session } = useAuth()
   const { t } = useLanguage()
   const shops = session.account.shop_ids

@@ -80,7 +80,7 @@ test('live Phase 5 · shop staff verify the backend-generated QR image', async (
   })
   await page.getByRole('button', { name: 'Verify QR token', exact: true }).click()
   await expect(page.getByRole('status')).toContainText(fixture.qr_number)
-  await expect(page.getByRole('status')).toContainText('Confirmed')
+  await expect(page.getByRole('status')).toContainText('Waiting')
 })
 
 test('live Phase 5 · shop admin adds a collection slot and updates its daily limit', async ({ page }) => {

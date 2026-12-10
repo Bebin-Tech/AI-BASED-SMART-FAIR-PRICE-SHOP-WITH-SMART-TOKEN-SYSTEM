@@ -15,7 +15,7 @@ export function PortalLayout() {
   const root = rolePaths[role]
   const links = [[root, 'portal'], [`${root}/account`, 'account']]
   if (shopRoles.includes(role)) links.push([`${root}/shops`, 'access'])
-  if (shopRoles.includes(role)) links.push([`${root}/verify-token`, 'verifyToken'])
+  if (shopRoles.includes(role)) links.push([`${root}/verify-token`, 'verifyToken'], [`${root}/queue`, 'liveQueue'])
   if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'])
   if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'])
   if (role === 'CUSTOMER') links.push(

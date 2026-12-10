@@ -12,9 +12,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.auth import router as auth_router
 from app.api.booking import router as booking_router
 from app.api.customer import router as customer_router
+from app.api.queue import router as queue_router
 from app.core.config import Settings, load_settings
 from app.database.connection import build_engine, check_connection
 from app.services.bookings import expiry_loop
+from app.services.queue_feed import QueueFeed
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="AI-Based Smart Fair Price Shop with Smart Token System", lifespan=lifespan)
     app.state.engine = engine
     app.state.settings = settings
+    app.state.queue_feed = QueueFeed(engine)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -55,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(customer_router)
     app.include_router(booking_router)
+    app.include_router(queue_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

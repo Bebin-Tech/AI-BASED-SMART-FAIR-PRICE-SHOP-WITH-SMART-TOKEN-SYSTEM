@@ -13,6 +13,7 @@ import { EntitlementsPage, ProfilePage, RationCardPage } from '../pages/customer
 import { ShopDetailsPage, ShopDiscoveryPage } from '../pages/customer/CustomerShops'
 import { BookShopPage, BookingsPage, ReschedulePage } from '../pages/booking/BookingPages'
 import { ManageSlotsPage, VerifyTokenPage } from '../pages/booking/OperatorBooking'
+import { CustomerQueuePage, StaffQueuePage } from '../pages/queue/QueuePages'
 import { rolePaths, shopRoles } from './roles'
 
 function MessagePage({ forbidden = false }) {
@@ -89,6 +90,7 @@ export function PortalRoutes() {
             <Route path="account" element={<AccountPage />} />
             {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
             {shopRoles.includes(role) && <Route path="verify-token" element={<VerifyTokenPage />} />}
+            {shopRoles.includes(role) && <Route path="queue" element={<StaffQueuePage />} />}
             {role === 'SHOP_ADMIN' && <Route path="booking-slots" element={<ManageSlotsPage />} />}
             {role === 'CUSTOMER' && (
               <>
@@ -100,6 +102,7 @@ export function PortalRoutes() {
                 <Route path="shops/:shopId/book" element={<BookShopPage />} />
                 <Route path="bookings" element={<BookingsPage />} />
                 <Route path="bookings/:tokenId/reschedule" element={<ReschedulePage />} />
+                <Route path="bookings/:tokenId/queue" element={<CustomerQueuePage />} />
               </>
             )}
             {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
