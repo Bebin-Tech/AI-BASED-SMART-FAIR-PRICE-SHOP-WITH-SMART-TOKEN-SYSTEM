@@ -8,7 +8,7 @@ Customers open My bookings and select View queue. Their page shows their token, 
 
 Shop admins and staff open Live queue and select an assigned shop if they have several. Call next moves the longest-waiting token to the counter. Each shop runs one counter per collection day in this phase. Finish queue service releases the counter and preserves the completed queue entry. Mark no show releases it after confirmation. A new service day has an independent queue, and outstanding entries from the previous day are closed by the background worker.
 
-Finishing queue service closes the queue entry. The booking returns to confirmed for the remainder of its slot, or expires if the slot has ended. Ration quantities, stock updates, and distribution receipts are handled by the distribution phase.
+Select Record distribution to issue ration stock and complete the booking and queue entry together. Finish queue service releases the counter without issuing stock. In that case the booking returns to confirmed for the remainder of the slot, or expires if the slot has ended. See the [distribution guide](inventory-distribution.md).
 
 ## API and transport
 

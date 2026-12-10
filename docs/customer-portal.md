@@ -6,7 +6,7 @@ Sign in as a customer to edit your profile, register a ration card, search activ
 
 Set a distinct RATION_CARD_KEY on FastAPI using 32 or more random bytes. Keep the same key while the database contains card registrations. The service uses it with HMAC-SHA256 to detect duplicate normalized card numbers. Card records hold the digest and the last four characters. Customers see a masked value and can update household size. Card replacement requires a separate operator workflow because entitlements depend on the registered card identity.
 
-The project treats customer-entered card and household details as self-reported. Entitlements come from stored allocation records and are independent of the customer-entered household size. Record provisioning and distribution updates are part of inventory and distribution operations. The entitlement view shows the current calendar month in India and exposes only the authenticated customer's card allocation.
+The project treats customer-entered card and household details as self-reported. Entitlements come from stored allocation records and are independent of the customer-entered household size. Allocation and distribution operations are described in the [inventory and distribution guide](inventory-distribution.md). The entitlement view shows the current calendar month in India and exposes only the authenticated customer's card allocation.
 
 ## Populate the catalog
 

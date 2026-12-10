@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/language'
 import { useLiveQueue } from '../../hooks/useLiveQueue'
 import { writeBooking } from '../../services/bookings'
 import { OperatorShop } from '../../layouts/OperatorShop'
+import { rolePaths } from '../../routes/roles'
 
 function QueueConnection({ queue }) {
   const { t } = useLanguage()
@@ -61,7 +62,7 @@ export function CustomerQueuePage() {
 
 export function StaffQueue({ shopId, showShop = true }) {
   const { t } = useLanguage()
-  const { authorized } = useAuth()
+  const { authorized, session } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [confirmNoShow, setConfirmNoShow] = useState(null)
@@ -93,6 +94,9 @@ export function StaffQueue({ shopId, showShop = true }) {
           <button type="button" className="primary" disabled={pending || !!data.serving || !data.waiting_count}
             onClick={() => change('call-next')}>{t('callNext')}</button>
           {data.serving && <>
+            <Link className="primary" to={`${rolePaths[session.account.role]}/shops/${shopId}/distribution/${data.serving.id}`}>
+              {t('recordDistribution')}
+            </Link>
             <button type="button" className="secondary" disabled={pending}
               onClick={() => change(`${data.serving.id}/finish`, { disposition: 'COMPLETED' })}>{t('finishQueueService')}</button>
             <button type="button" className="secondary" disabled={pending}

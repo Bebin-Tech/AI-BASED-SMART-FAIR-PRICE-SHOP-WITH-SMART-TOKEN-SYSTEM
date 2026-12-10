@@ -144,6 +144,17 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
 .record-table thead { background: #edf3fd; }
 .record-contact { overflow-wrap: anywhere; }
 .record-contact span { display: block; }
+.inventory-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.1rem; }
+.section-top, .distribution-choice + .distribution-choice { margin-top: 1rem; }
+.distribution-choice label { display: block; }
+.distribution-choice .field-hint { margin-block: .25rem .5rem; }
+@media print {
+  body:has(.receipt-print) { background: #fff; }
+  body:has(.receipt-print) .portal-shell { display: block; min-height: 0; }
+  body:has(.receipt-print) :is(.sidebar, .portal-header, .skip-link, .receipt-actions) { display: none !important; }
+  body:has(.receipt-print) .portal-content { padding: 0; }
+  .receipt-print { max-width: none; box-shadow: none; }
+}
 @media (max-width: 69rem) {
   .operator-workspace, .operator-workspace.admin-workspace { grid-template-columns: minmax(0, 1fr); }
 }

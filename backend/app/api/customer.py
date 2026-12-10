@@ -1,8 +1,6 @@
 import hmac
-from datetime import datetime
 from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import or_, select
@@ -11,16 +9,14 @@ from sqlalchemy.exc import IntegrityError
 from app.api.dependencies import DB, Principal, require_roles
 from app.models.customer import Commodity, CustomerProfile, MonthlyEntitlement, RationCard
 from app.models.identity import AuditLog, District, Role, Shop, User
-from app.schemas.customer import (
-    Card, CardInput, DistrictPage, EntitlementItem, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary,
-)
+from app.schemas.customer import Card, CardInput, DistrictPage, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary
+from app.services import bookings, inventory
 
 router = APIRouter(prefix="/api/v1/customer", tags=["customer"])
 Customer = Annotated[Principal, Depends(require_roles(Role.CUSTOMER))]
 PageSize = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
 Search = Annotated[str, Query(max_length=120)]
-INDIA_TIME = ZoneInfo("Asia/Kolkata")
 
 
 def lock_customer(db: DB, user_id: UUID) -> None:
@@ -153,7 +149,7 @@ def get_shop(shop_id: UUID, db: DB, customer: Customer) -> ShopSummary:
 @router.get("/entitlements")
 def get_entitlements(db: DB, customer: Customer, response: Response) -> EntitlementPage:
     response.headers["Cache-Control"] = "no-store"
-    month = datetime.now(INDIA_TIME).date().replace(day=1)
+    month = bookings.service_today(bookings.now_utc()).replace(day=1)
     card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
     if card_id is None:
         return EntitlementPage(month=month, has_ration_card=False, items=[])
@@ -162,11 +158,6 @@ def get_entitlements(db: DB, customer: Customer, response: Response) -> Entitlem
             MonthlyEntitlement.ration_card_id == card_id, MonthlyEntitlement.month == month,
         ).order_by(Commodity.name, Commodity.id)
     )
-    return EntitlementPage(month=month, has_ration_card=True, items=[
-        EntitlementItem(
-            commodity_id=commodity.id, name=commodity.name, name_ta=commodity.name_ta, unit=commodity.unit,
-            allocated_quantity=record.allocated_quantity, distributed_quantity=record.distributed_quantity,
-            remaining_quantity=record.allocated_quantity - record.distributed_quantity,
-        )
-        for record, commodity in rows
-    ])
+    return EntitlementPage(
+        month=month, has_ration_card=True, items=[inventory.entitlement_values(*row) for row in rows],
+    )

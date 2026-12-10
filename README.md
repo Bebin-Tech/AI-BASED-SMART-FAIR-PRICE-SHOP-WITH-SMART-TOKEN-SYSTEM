@@ -32,6 +32,8 @@ The [live queue guide](docs/live-queues.md) covers customer check-in and queue t
 
 The [shop operations guide](docs/shop-operations.md) covers the admin and staff dashboards, customer and booking views, and role-permission tests.
 
+The [inventory and distribution guide](docs/inventory-distribution.md) covers commodity setup, stock movements, monthly entitlements, digital receipts, and the PostgreSQL concurrency checks.
+
 ## Provision the first government administrator
 
 Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.

@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.auth import router as auth_router
 from app.api.booking import router as booking_router
 from app.api.customer import router as customer_router
+from app.api.inventory import router as inventory_router
 from app.api.operations import router as operations_router
 from app.api.queue import router as queue_router
 from app.core.config import Settings, load_settings
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(booking_router)
     app.include_router(queue_router)
     app.include_router(operations_router)
+    app.include_router(inventory_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

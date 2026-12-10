@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
@@ -56,6 +57,7 @@ function CustomerDirectory({ shopId }) {
               <th scope="col">{t('customer')}</th><th scope="col">{t('rationCard')}</th>
               <th scope="col">{t('lastBooking')}</th><th scope="col">{t('bookingTotal')}</th>
               {administrator && <th scope="col">{t('contact')}</th>}
+              {administrator && <th scope="col">{t('entitlements')}</th>}
             </tr></thead>
             <tbody>{resource.data.items.map(row => <tr key={row.id}>
               <th scope="row">{row.full_name || t('customer')}</th>
@@ -73,6 +75,9 @@ function CustomerDirectory({ shopId }) {
                   </>
                 ) : t('notListed')}
               </td>}
+              {administrator && <td><Link to={`/portal/shop-admin/shops/${shopId}/customers/${row.id}/allocations`}>
+                {t('manageEntitlements')}
+              </Link></td>}
             </tr>)}</tbody>
           </table>
         </div>

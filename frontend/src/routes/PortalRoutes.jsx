@@ -16,6 +16,8 @@ import { ManageSlotsPage, VerifyTokenPage } from '../pages/booking/OperatorBooki
 import { CustomerQueuePage, StaffQueuePage } from '../pages/queue/QueuePages'
 import { ShopAdminDashboard, ShopStaffDashboard } from '../pages/operations/ShopDashboard'
 import { ShopBookingsPage, ShopCustomersPage } from '../pages/operations/ShopRecords'
+import { AllocateEntitlementsPage, CommodityCatalogPage, ShopInventoryPage } from '../pages/inventory/InventoryPages'
+import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDistributionsPage } from '../pages/inventory/DistributionPages'
 import { rolePaths, shopRoles } from './roles'
 
 function MessagePage({ forbidden = false }) {
@@ -98,14 +100,21 @@ export function PortalRoutes() {
               <>
                 <Route path="customers" element={<ShopCustomersPage />} />
                 <Route path="bookings" element={<ShopBookingsPage />} />
+                <Route path="inventory" element={<ShopInventoryPage />} />
+                <Route path="distributions" element={<ShopDistributionsPage />} />
+                <Route path="distributions/:receiptId" element={<ReceiptPage />} />
+                <Route path="shops/:shopId/distribution/:entryId" element={<RecordDistributionPage />} />
               </>
             )}
             {role === 'SHOP_ADMIN' && <Route path="booking-slots" element={<ManageSlotsPage />} />}
+            {role === 'SHOP_ADMIN' && <Route path="shops/:shopId/customers/:customerId/allocations" element={<AllocateEntitlementsPage />} />}
             {role === 'CUSTOMER' && (
               <>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="ration-card" element={<RationCardPage />} />
                 <Route path="entitlements" element={<EntitlementsPage />} />
+                <Route path="distributions" element={<CustomerDistributionsPage />} />
+                <Route path="distributions/:receiptId" element={<ReceiptPage />} />
                 <Route path="shops" element={<ShopDiscoveryPage />} />
                 <Route path="shops/:shopId" element={<ShopDetailsPage />} />
                 <Route path="shops/:shopId/book" element={<BookShopPage />} />
@@ -115,6 +124,7 @@ export function PortalRoutes() {
               </>
             )}
             {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="commodities" element={<CommodityCatalogPage />} />}
             <Route path="*" element={<MessagePage />} />
           </Route>
         </Route>

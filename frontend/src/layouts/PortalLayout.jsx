@@ -18,12 +18,14 @@ export function PortalLayout() {
   if (shopRoles.includes(role)) links.push(
     [`${root}/shops`, 'access'], [`${root}/customers`, 'shopCustomers'], [`${root}/bookings`, 'shopBookings'],
     [`${root}/verify-token`, 'verifyToken'], [`${root}/queue`, 'liveQueue'],
+    [`${root}/inventory`, 'inventory'], [`${root}/distributions`, 'distributions'],
   )
   if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'])
-  if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'])
+  if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'], [`${root}/commodities`, 'commodityCatalog'])
   if (role === 'CUSTOMER') links.push(
     [`${root}/profile`, 'customerProfile'], [`${root}/ration-card`, 'rationCard'],
     [`${root}/shops`, 'findShops'], [`${root}/entitlements`, 'entitlements'], [`${root}/bookings`, 'bookings'],
+    [`${root}/distributions`, 'distributions'],
   )
 
   async function logout() {
