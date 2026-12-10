@@ -4,6 +4,7 @@ import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useAuth } from '../context/auth'
 import { useLanguage } from '../context/language'
+import { OperatorShopProvider } from '../context/operatorShop'
 import { rolePaths, shopRoles } from '../routes/roles'
 
 export function PortalLayout() {
@@ -14,8 +15,10 @@ export function PortalLayout() {
   const { role } = session.account
   const root = rolePaths[role]
   const links = [[root, 'portal'], [`${root}/account`, 'account']]
-  if (shopRoles.includes(role)) links.push([`${root}/shops`, 'access'])
-  if (shopRoles.includes(role)) links.push([`${root}/verify-token`, 'verifyToken'], [`${root}/queue`, 'liveQueue'])
+  if (shopRoles.includes(role)) links.push(
+    [`${root}/shops`, 'access'], [`${root}/customers`, 'shopCustomers'], [`${root}/bookings`, 'shopBookings'],
+    [`${root}/verify-token`, 'verifyToken'], [`${root}/queue`, 'liveQueue'],
+  )
   if (role === 'SHOP_ADMIN') links.push([`${root}/booking-slots`, 'manageSlots'])
   if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'])
   if (role === 'CUSTOMER') links.push(
@@ -53,7 +56,7 @@ export function PortalLayout() {
         </header>
         <main className="portal-content" id="main">
           {failed && <p className="error" role="alert">{t('signOutError')}</p>}
-          <Outlet />
+          <OperatorShopProvider key={session.account.id}><Outlet /></OperatorShopProvider>
         </main>
       </div>
     </div>

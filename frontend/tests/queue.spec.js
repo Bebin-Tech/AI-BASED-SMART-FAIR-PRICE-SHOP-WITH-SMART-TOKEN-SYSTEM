@@ -61,7 +61,7 @@ test('live Phase 6 · customer position and now-serving update as staff advance 
 
     await signIn(staff, fixture.staff)
     await staff.getByRole('navigation', { name: 'Portal navigation' }).getByRole('link', { name: 'Live queue' }).click()
-    await staff.getByLabel('Shop ID').selectOption(fixture.shop_id)
+    await staff.getByLabel('Assigned shop').selectOption(fixture.shop_id)
     await expect(staff.getByText('Live updates connected')).toBeVisible()
     const nowServing = page.getByRole('heading', { name: 'Now serving', exact: true }).locator('..')
     await staff.getByRole('button', { name: 'Call next' }).click()

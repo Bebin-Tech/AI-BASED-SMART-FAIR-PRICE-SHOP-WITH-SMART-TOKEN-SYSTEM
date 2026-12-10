@@ -30,6 +30,8 @@ The [token booking guide](docs/token-booking.md) covers slot setup, daily limits
 
 The [live queue guide](docs/live-queues.md) covers customer check-in and queue tracking, staff calls, WebSocket configuration, and the live concurrency tests.
 
+The [shop operations guide](docs/shop-operations.md) covers the admin and staff dashboards, customer and booking views, and role-permission tests.
+
 ## Provision the first government administrator
 
 Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.

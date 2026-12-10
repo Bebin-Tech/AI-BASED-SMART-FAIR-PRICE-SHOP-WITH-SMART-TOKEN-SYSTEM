@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 const roles = [
   { role: 'GOVERNMENT_ADMIN', path: 'government', name: 'Government admin', menu: 'Service status' },
-  { role: 'SHOP_ADMIN', path: 'shop-admin', name: 'Shop admin', menu: 'Assigned shops' },
-  { role: 'SHOP_STAFF', path: 'shop-staff', name: 'Shop staff', menu: 'Assigned shops' },
+  { role: 'SHOP_ADMIN', path: 'shop-admin', name: 'Shop admin dashboard', menu: 'Assigned shops' },
+  { role: 'SHOP_STAFF', path: 'shop-staff', name: 'Shop staff dashboard', menu: 'Assigned shops' },
   { role: 'CUSTOMER', path: 'customer', name: 'Customer' },
 ]
 const shopId = 'd9a12e46-a6b6-42f3-a499-72bf765b6029'

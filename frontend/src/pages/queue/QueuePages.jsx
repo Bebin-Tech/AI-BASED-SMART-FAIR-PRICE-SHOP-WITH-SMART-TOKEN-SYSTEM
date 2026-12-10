@@ -4,7 +4,7 @@ import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
 import { useLiveQueue } from '../../hooks/useLiveQueue'
 import { writeBooking } from '../../services/bookings'
-import { OperatorShop } from '../booking/OperatorBooking'
+import { OperatorShop } from '../../layouts/OperatorShop'
 
 function QueueConnection({ queue }) {
   const { t } = useLanguage()
@@ -59,7 +59,7 @@ export function CustomerQueuePage() {
   )
 }
 
-function StaffQueue({ shopId }) {
+export function StaffQueue({ shopId, showShop = true }) {
   const { t } = useLanguage()
   const { authorized } = useAuth()
   const [pending, setPending] = useState(false)
@@ -87,7 +87,7 @@ function StaffQueue({ shopId }) {
     <>
       <QueueConnection queue={queue} />
       {data && <>
-        <p className="muted">{data.shop_name}</p>
+        {showShop && <p className="muted">{data.shop_name}</p>}
         <QueueSummary data={data} />
         <div className="booking-actions">
           <button type="button" className="primary" disabled={pending || !!data.serving || !data.waiting_count}

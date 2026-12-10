@@ -2,35 +2,11 @@ import { useState } from 'react'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
+import { OperatorShop } from '../../layouts/OperatorShop'
 import { decodeQr, readBooking, writeBooking } from '../../services/bookings'
 import { collectionDate, formatSlot } from '../../utils/bookingTimes'
 import { LoadState } from '../customer/CustomerRecords'
 import { bookingError } from './BookingPages'
-
-export function OperatorShop({ children, title }) {
-  const { session } = useAuth()
-  const { t } = useLanguage()
-  const shops = session.account.shop_ids
-  const [selected, setSelected] = useState(shops[0] || '')
-
-  return (
-    <section className="content-card">
-      <h1>{t(title)}</h1>
-      {!shops.length && <p>{t('noShops')}</p>}
-      {shops.length > 1 && (
-        <div className="shop-filters">
-          <div>
-            <label htmlFor="operator-shop">{t('shopId')}</label>
-            <select id="operator-shop" value={selected} onChange={event => setSelected(event.target.value)}>
-              {shops.map(shop => <option key={shop} value={shop}>{shop}</option>)}
-            </select>
-          </div>
-        </div>
-      )}
-      {selected && shops.includes(selected) && children(selected)}
-    </section>
-  )
-}
 
 function SlotEditor({ shopId }) {
   const { authorized } = useAuth()
@@ -102,7 +78,7 @@ export function ManageSlotsPage() {
   return <OperatorShop title="manageSlots">{shopId => <SlotEditor key={shopId} shopId={shopId} />}</OperatorShop>
 }
 
-function VerifyForm({ shopId }) {
+export function VerifyForm({ shopId, onVerified }) {
   const { authorized } = useAuth()
   const { t } = useLanguage()
   const [pending, setPending] = useState(false)
@@ -129,6 +105,7 @@ function VerifyForm({ shopId }) {
     try {
       const result = await authorized(token => writeBooking(token, `/shops/${shopId}/tokens/verify`, { code }))
       setVerified(result)
+      if (result) onVerified?.()
     } catch (error) {
       setMessage(bookingError(error))
     } finally {

@@ -53,14 +53,18 @@ def shop_for_booking(db: Session, shop_id: UUID, *, lock: bool = False) -> Shop:
 
 def expire_tokens(db: Session, now: datetime, customer_id: UUID | None = None) -> None:
     ended_slots = select(BookingSlot.id).where(BookingSlot.ends_at <= now)
-    query = update(TokenBooking).where(or_(
-        and_(TokenBooking.status.in_(EXPIRABLE), TokenBooking.slot_id.in_(ended_slots)),
-        and_(TokenBooking.status.in_((TokenStatus.WAITING, TokenStatus.NOW_SERVING)),
-             TokenBooking.service_date < service_today(now)),
-    ))
+    query = update(TokenBooking).where(expired_condition(now, TokenBooking.slot_id.in_(ended_slots)))
     if customer_id is not None:
         query = query.where(TokenBooking.customer_id == customer_id)
     db.execute(query.values(status=TokenStatus.EXPIRED), execution_options={"synchronize_session": False})
+
+
+def expired_condition(now: datetime, slot_ended):
+    return or_(
+        and_(TokenBooking.status.in_(EXPIRABLE), slot_ended),
+        and_(TokenBooking.status.in_((TokenStatus.WAITING, TokenStatus.NOW_SERVING)),
+             TokenBooking.service_date < service_today(now)),
+    )
 
 
 async def expiry_loop(engine: Engine, stop: asyncio.Event) -> None:

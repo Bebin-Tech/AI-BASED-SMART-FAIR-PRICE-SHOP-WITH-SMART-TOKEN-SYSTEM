@@ -118,6 +118,35 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
 .queue-summary h2 { font-size: .9rem; }
 .queue-summary p { font-weight: 700; overflow-wrap: anywhere; }
 .queue-customer { margin-top: .8rem; background: #eef5ff; }
+.operator-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+.operator-picker { min-width: min(16rem, 100%); max-width: 100%; }
+.operator-filters { display: flex; align-items: end; gap: .7rem; margin-block: 1rem; flex-wrap: wrap; }
+.operator-filters > div { width: min(22rem, 100%); }
+.operator-picker label, .operator-filters label { display: block; font-weight: 650; margin-bottom: .35rem; }
+.operator-picker select, .operator-filters :is(input, select) {
+  width: 100%; min-height: 2.75rem; border: 1px solid #879bb6; border-radius: .55rem;
+  padding: .55rem .75rem; background: #fff;
+}
+.operator-summary { margin-block: 1rem; padding: clamp(1rem, 3vw, 1.5rem); border-radius: .85rem; background: #e7effc; }
+.shop-summary-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; }
+.shop-summary-title p { color: var(--muted); }
+.shop-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .55rem; margin: .8rem 0 0; }
+.shop-metrics div { border-left: 3px solid #a4bae3; padding-left: .65rem; }
+.shop-metrics dt { color: #354d72; }
+.shop-metrics dd { margin: .15rem 0 0; font-size: 1.4rem; font-weight: 750; }
+.staff-summary { background: #fff; border: 1px solid var(--border); }
+.operator-workspace { display: grid; gap: .85rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.operator-workspace.admin-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.admin-workspace .operator-check-in { grid-column: 1; grid-row: 1; }
+.record-table { overflow-x: auto; margin-top: 1rem; }
+.record-table table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; }
+.record-table :is(th, td) { padding: .65rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.record-table thead { background: #edf3fd; }
+.record-contact { overflow-wrap: anywhere; }
+.record-contact span { display: block; }
+@media (max-width: 69rem) {
+  .operator-workspace, .operator-workspace.admin-workspace { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 48rem) {
   .public-main { grid-template-columns: 1fr; max-width: 38rem; }

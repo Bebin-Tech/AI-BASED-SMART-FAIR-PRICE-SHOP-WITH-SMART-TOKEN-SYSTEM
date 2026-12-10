@@ -48,6 +48,7 @@ class TokenBooking(CreatedAt, Base):
         Index("uq_token_active_customer", "customer_id", unique=True,
               postgresql_where=active_condition, sqlite_where=active_condition),
         Index("ix_token_customer_history", "customer_id", "created_at"),
+        Index("ix_token_shop_customer", "shop_id", "customer_id"),
         CheckConstraint("daily_number > 0", name="ck_token_positive_number"),
     )
 

@@ -14,6 +14,8 @@ import { ShopDetailsPage, ShopDiscoveryPage } from '../pages/customer/CustomerSh
 import { BookShopPage, BookingsPage, ReschedulePage } from '../pages/booking/BookingPages'
 import { ManageSlotsPage, VerifyTokenPage } from '../pages/booking/OperatorBooking'
 import { CustomerQueuePage, StaffQueuePage } from '../pages/queue/QueuePages'
+import { ShopAdminDashboard, ShopStaffDashboard } from '../pages/operations/ShopDashboard'
+import { ShopBookingsPage, ShopCustomersPage } from '../pages/operations/ShopRecords'
 import { rolePaths, shopRoles } from './roles'
 
 function MessagePage({ forbidden = false }) {
@@ -86,11 +88,18 @@ export function PortalRoutes() {
       {Object.entries(rolePaths).map(([role, path]) => (
         <Route path={path} key={role} element={<RoleGuard role={role} />}>
           <Route element={<PortalLayout key={role} />}>
-            <Route index element={<OverviewPage />} />
+            <Route index element={role === 'SHOP_ADMIN' ? <ShopAdminDashboard />
+              : role === 'SHOP_STAFF' ? <ShopStaffDashboard /> : <OverviewPage />} />
             <Route path="account" element={<AccountPage />} />
             {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
             {shopRoles.includes(role) && <Route path="verify-token" element={<VerifyTokenPage />} />}
             {shopRoles.includes(role) && <Route path="queue" element={<StaffQueuePage />} />}
+            {shopRoles.includes(role) && (
+              <>
+                <Route path="customers" element={<ShopCustomersPage />} />
+                <Route path="bookings" element={<ShopBookingsPage />} />
+              </>
+            )}
             {role === 'SHOP_ADMIN' && <Route path="booking-slots" element={<ManageSlotsPage />} />}
             {role === 'CUSTOMER' && (
               <>
