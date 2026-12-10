@@ -109,6 +109,7 @@ export function ShopDetailsPage() {
             <div><dt>{t('address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
             <div><dt>{t('workingHours')}</dt><dd>{shop.working_hours || t('notListed')}</dd></div>
           </dl>
+          <Link className="primary action-link" to="book">{t('bookSlot')}</Link>
         </>
       )}
       <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>

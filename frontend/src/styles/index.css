@@ -105,6 +105,14 @@ html[lang="ta"] :is(h1, h2) { letter-spacing: 0; line-height: 1.42; }
 .quantity-list div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; }
 .quantity-list dd { margin: 0; font-weight: 750; }
 .pagination { display: flex; gap: .65rem; margin-top: 1rem; }
+.booking-options { padding: 0; border: 0; margin: 1rem 0 0; }
+.booking-options legend { font-weight: 750; margin-bottom: .5rem; }
+.slot-choice { display: flex; align-items: center; gap: .65rem; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: .55rem; font-weight: 500; }
+.slot-choice small { display: block; color: var(--muted); }
+.auth-form .slot-choice input { width: 1rem; min-height: 1rem; padding: 0; flex-shrink: 0; }
+.slot-choice:has(input:disabled) { opacity: .65; }
+.booking-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.booking-actions .secondary { font-size: .88rem; }
 
 @media (max-width: 48rem) {
   .public-main { grid-template-columns: 1fr; max-width: 38rem; }

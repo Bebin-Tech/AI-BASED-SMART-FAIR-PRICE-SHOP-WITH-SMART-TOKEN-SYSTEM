@@ -8,7 +8,7 @@ Requires Docker Desktop with Docker Compose and access to Docker Hub, npm, and P
 
 ```powershell
 Copy-Item .env.example .env
-foreach ($keyName in 'JWT_SECRET', 'RATION_CARD_KEY') {
+foreach ($keyName in 'JWT_SECRET', 'RATION_CARD_KEY', 'TOKEN_QR_KEY') {
     $secret = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
     (Get-Content .env) -replace "^${keyName}=$", "${keyName}=$secret" | Set-Content -Encoding ascii .env
 }
@@ -25,6 +25,8 @@ Open [the React sign-in page](http://localhost:5173/) or [the FastAPI documentat
 Generate the secrets once for each environment and keep their values across restarts. Existing local installations can add any missing line with an empty value and run the same generation command. The API keeps its public health routes available when no signing secret is configured.
 
 The [customer portal guide](docs/customer-portal.md) explains shop catalog import, ration-card registration, and entitlement reads. To populate your local catalog, import approved shop details using the documented command.
+
+The [token booking guide](docs/token-booking.md) covers slot setup, daily limits, booking changes, QR download and verification, and the PostgreSQL concurrency tests.
 
 ## Provision the first government administrator
 

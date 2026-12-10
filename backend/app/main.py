@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -9,9 +10,11 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
+from app.api.booking import router as booking_router
 from app.api.customer import router as customer_router
 from app.core.config import Settings, load_settings
 from app.database.connection import build_engine, check_connection
+from app.services.bookings import expiry_loop
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +33,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        stop_expiry = asyncio.Event()
+        expiry = asyncio.create_task(expiry_loop(engine, stop_expiry))
         try:
             yield
         finally:
+            stop_expiry.set()
+            await expiry
             engine.dispose()
 
     app = FastAPI(title="AI-Based Smart Fair Price Shop with Smart Token System", lifespan=lifespan)
@@ -47,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(auth_router)
     app.include_router(customer_router)
+    app.include_router(booking_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

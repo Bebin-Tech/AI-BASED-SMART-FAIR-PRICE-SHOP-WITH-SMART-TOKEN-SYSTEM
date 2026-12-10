@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Uuid, func, true
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Enum, ForeignKey, String, Uuid, func, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -50,6 +50,10 @@ class Shop(CreatedAt, Base):
     locality: Mapped[str | None] = mapped_column(String(100))
     address: Mapped[str | None] = mapped_column(String(240))
     working_hours: Mapped[str | None] = mapped_column(String(120))
+    daily_token_limit: Mapped[int] = mapped_column(
+        CheckConstraint("daily_token_limit BETWEEN 1 AND 10000", name="ck_shop_token_limit"),
+        server_default="120",
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=true())
 
 
