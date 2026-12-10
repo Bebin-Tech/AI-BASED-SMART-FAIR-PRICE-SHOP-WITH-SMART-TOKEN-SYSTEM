@@ -41,4 +41,6 @@ At each phase boundary, record the checks run and their results, update setup an
 
 ## Development progress
 
-Phase 1 established the React and FastAPI projects, the Compose stack, and the PostgreSQL readiness check. The backend test suite passed all three health and CORS tests. The React build passed. Local smoke checks loaded the React HTML and served module and confirmed that both the direct API and Vite-proxied API successfully queried PostgreSQL. Phase 2 starts with migrations and authentication.
+Phase 1 established the React and FastAPI projects, the Compose stack, and the PostgreSQL readiness check. The three health and CORS tests and the React build passed. Local smoke checks loaded the React HTML and served module and confirmed that both the direct API and Vite-proxied API could query PostgreSQL.
+
+Phase 2 added the first Alembic migration, email/password accounts, session refresh and revocation, Firebase phone identity exchange, government administrator provisioning, and shop-scoped authorization. All 11 backend tests passed. Alembic reported that the PostgreSQL schema matched the models. A disposable account passed registration, refresh, account lookup, shop access denial, and logout through the Vite proxy. Live Firebase SMS requires project credentials and the customer interface.

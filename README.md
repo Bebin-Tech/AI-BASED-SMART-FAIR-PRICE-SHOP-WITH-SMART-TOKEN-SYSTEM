@@ -1,6 +1,6 @@
 # AI-Based Smart Fair Price Shop with Smart Token System
 
-Phase 1 establishes the development stack and a service status page that calls FastAPI. The API evaluates database readiness by running a SQL query. See [the implementation plan](docs/implementation-plan.md) for the remaining phases.
+The local stack runs React, FastAPI, and PostgreSQL. The API supports account registration, login, and role-based access. See [the authentication guide](docs/authentication.md) for API and database details, and [the implementation plan](docs/implementation-plan.md) for the phase sequence.
 
 ## Start locally with Docker
 
@@ -8,6 +8,9 @@ Requires Docker Desktop with Docker Compose and access to Docker Hub, npm, and P
 
 ```powershell
 Copy-Item .env.example .env
+$secret = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+(Get-Content .env) -replace '^JWT_SECRET=$', "JWT_SECRET=$secret" | Set-Content -Encoding ascii .env
+Remove-Variable secret
 docker compose up --build --detach --wait
 docker compose ps
 Invoke-RestMethod http://localhost:8000/api/v1/health/live
@@ -16,6 +19,16 @@ Invoke-RestMethod http://localhost:5173/api/v1/health/ready
 ```
 
 Open [the React status page](http://localhost:5173/) or [the FastAPI documentation](http://localhost:8000/docs). Postgres uses a named volume and is accessible to the Compose services. FastAPI and Vite are bound to host loopback. The Vite development server forwards requests under /api to FastAPI. Run docker compose down to stop the services and retain database data.
+
+Generate the signing secret once for each environment and keep the existing value across restarts. Existing local installations can add the JWT_SECRET line to their .env and run the same generation command. The API keeps its public health routes available when no signing secret is configured.
+
+## Provision the first government administrator
+
+Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.
+
+```powershell
+docker compose exec api python -m app.core.bootstrap admin@example.com
+```
 
 ## Run and test outside Docker
 
@@ -26,6 +39,7 @@ Set-Location backend
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
 .venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m alembic upgrade head
 .venv/Scripts/python.exe -m uvicorn app.main:app --reload
 ```
 
@@ -38,7 +52,7 @@ npm run build
 npm run dev -- --host 127.0.0.1
 ```
 
-The API tests use SQLite to exercise real SQL execution and the unavailable-database response. The Compose smoke check exercises the PostgreSQL driver and routing through the frontend proxy. The health endpoints expose status only. Liveness reports that the API can serve requests. Readiness returns HTTP 503 until the database query succeeds.
+Set JWT_SECRET in the API shell to enable authentication during a manual run. For an HTTP-only local browser session, set AUTH_SECURE_COOKIES to false. Use the default secure cookie setting with HTTPS. The API tests run with SQLite and the Compose stack uses PostgreSQL. Liveness reports that the API can serve requests. Readiness returns HTTP 503 until the database query succeeds.
 
 ## Deployment scope
 

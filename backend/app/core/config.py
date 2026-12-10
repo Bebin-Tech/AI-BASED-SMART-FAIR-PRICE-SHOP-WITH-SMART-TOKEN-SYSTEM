@@ -8,6 +8,9 @@ from sqlalchemy import URL
 class Settings:
     database_url: str | URL
     cors_origins: tuple[str, ...]
+    jwt_secret: str = ""
+    secure_cookies: bool = True
+    firebase_project_id: str = ""
 
 
 def load_settings() -> Settings:
@@ -22,4 +25,10 @@ def load_settings() -> Settings:
             database=os.getenv("POSTGRES_DB", "fair_price"),
         )
     origins = os.getenv("CORS_ORIGINS", "http://localhost:5173")
-    return Settings(database_url, tuple(origin.strip() for origin in origins.split(",") if origin.strip()))
+    return Settings(
+        database_url=database_url,
+        cors_origins=tuple(origin.strip() for origin in origins.split(",") if origin.strip()),
+        jwt_secret=os.getenv("JWT_SECRET", ""),
+        secure_cookies=os.getenv("AUTH_SECURE_COOKIES", "true").lower() != "false",
+        firebase_project_id=os.getenv("FIREBASE_PROJECT_ID", ""),
+    )
