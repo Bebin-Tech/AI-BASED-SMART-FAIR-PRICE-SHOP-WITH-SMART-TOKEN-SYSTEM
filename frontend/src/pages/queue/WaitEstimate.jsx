@@ -1,3 +1,4 @@
+import { Panel } from '../../components/ui'
 import { useEffect } from 'react'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
@@ -58,7 +59,7 @@ export function WaitModelReport() {
   ]
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('waitModel')}</h1>
       <LoadState resource={resource} />
       {data && (
@@ -84,6 +85,6 @@ export function WaitModelReport() {
           </dl>
         </section>
       )}
-    </section>
+    </Panel>
   )
 }

@@ -19,6 +19,7 @@ from app.core.security import passwords
 from app.database.connection import build_engine
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import RationCard
+from app.models.engagement import Notification
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 from app.models.queue import QueueRecord
 from app.models.prediction import WaitObservation
@@ -146,6 +147,7 @@ def cleanup(engine, run):
         db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(user_ids)))
         for table in (RationCard, AuthSession, ShopAssignment):
             db.execute(delete(table).where(table.user_id.in_(user_ids)))
+        db.execute(delete(Notification).where(Notification.user_id.in_(user_ids)))
         db.execute(delete(User).where(User.id.in_(user_ids)))
         db.execute(delete(Shop).where(Shop.id.in_(shop_ids)))
         db.execute(delete(District).where(District.name == f"Phase 6 test district {run}"))

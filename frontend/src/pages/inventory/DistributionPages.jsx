@@ -1,3 +1,4 @@
+import { Button, Panel } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -38,7 +39,7 @@ export function RecordDistributionPage() {
   }
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('recordDistribution')}</h1>
       <Link className="action-link" to={`${root}/queue`}>{t('liveQueue')}</Link>
       <LoadState resource={draft} />
@@ -61,12 +62,12 @@ export function RecordDistributionPage() {
             </div>
           ))}
           <InventoryFeedback action={action} />
-          <button className="primary" disabled={action.pending || !draft.data.items.some(item => Number(item.eligible_quantity) > 0)}>
+          <Button disabled={action.pending || !draft.data.items.some(item => Number(item.eligible_quantity) > 0)}>
             {t(action.pending ? 'working' : 'recordDistribution')}
-          </button>
+          </Button>
         </form>
       </>}
-    </section>
+    </Panel>
   )
 }
 
@@ -99,10 +100,10 @@ export function ShopDistributionsPage() {
 
 export function CustomerDistributionsPage() {
   const { t } = useLanguage()
-  return <section className="content-card">
+  return <Panel>
     <h1>{t('distributions')}</h1>
     <DistributionList endpoint="/customer/distributions" />
-  </section>
+  </Panel>
 }
 
 export function ReceiptPage() {
@@ -112,7 +113,7 @@ export function ReceiptPage() {
   const resource = useResourceQuery(`/distributions/${encodeURIComponent(receiptId)}/receipt`, readBooking)
   const receipt = resource.data
   return (
-    <article className="content-card receipt-print">
+    <Panel as="article" className="receipt-print">
       <h1>{t('receipt')}</h1>
       <LoadState resource={resource} />
       {receipt && <>
@@ -132,6 +133,6 @@ export function ReceiptPage() {
         <button type="button" className="primary action-link receipt-actions" onClick={() => window.print()}>{t('printReceipt')}</button>
       </>}
       <Link className="action-link receipt-actions" to={`${rolePaths[session.account.role]}/distributions`}>{t('distributions')}</Link>
-    </article>
+    </Panel>
   )
 }

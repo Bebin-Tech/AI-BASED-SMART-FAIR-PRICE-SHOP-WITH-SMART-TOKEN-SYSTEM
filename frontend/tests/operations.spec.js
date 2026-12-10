@@ -47,6 +47,7 @@ test('shop staff see operational controls with the reduced customer view', async
   await expect(page.getByRole('heading', { name: shop.name })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Customer check-in' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Call next' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Service menu' }).click()
   await expect(nav(page).getByRole('link', { name: 'Manage slots' })).toHaveCount(0)
 
   await nav(page).getByRole('link', { name: 'Shop customers' }).click()

@@ -1,3 +1,4 @@
+import { Panel } from '../../components/ui'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../context/language'
 import { useCustomerQuery } from '../../hooks/useCustomerQuery'
@@ -59,7 +60,7 @@ export function ShopDiscoveryPage() {
   }
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('findShops')}</h1>
       {districts.status === 'ready' ? (
         <ShopFilters key={`${query}:${district}`} districts={districts.data} query={query} selected={district} onSearch={updateSearch} />
@@ -86,7 +87,7 @@ export function ShopDiscoveryPage() {
           )}
         </>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -98,7 +99,7 @@ export function ShopDetailsPage() {
   const shop = resource.data
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{shop?.name || t('shopDetails')}</h1>
       <LoadState resource={resource} />
       {shop && (
@@ -113,6 +114,6 @@ export function ShopDetailsPage() {
         </>
       )}
       <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>
-    </section>
+    </Panel>
   )
 }

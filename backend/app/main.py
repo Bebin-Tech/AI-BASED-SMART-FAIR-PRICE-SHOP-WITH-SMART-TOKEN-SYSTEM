@@ -15,6 +15,7 @@ from app.api.auth import router as auth_router
 from app.api.booking import router as booking_router
 from app.api.customer import router as customer_router
 from app.api.demand import router as demand_router
+from app.api.engagement import router as engagement_router
 from app.api.inventory import router as inventory_router
 from app.api.operations import router as operations_router
 from app.api.prediction import router as prediction_router
@@ -22,6 +23,7 @@ from app.api.queue import router as queue_router
 from app.core.config import Settings, load_settings
 from app.database.connection import build_engine, check_connection
 from app.services.bookings import expiry_loop
+from app.services.notifications import reminder_loop
 from app.services.queue_feed import QueueFeed
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI):
         stop_expiry = asyncio.Event()
         expiry = asyncio.create_task(expiry_loop(engine, stop_expiry))
+        reminders = asyncio.create_task(reminder_loop(engine, stop_expiry))
         training = None
         if wait_model.path is not None and settings.wait_train_seconds:
             training = asyncio.create_task(training_loop(engine, wait_model, stop_expiry, settings.wait_train_seconds))
@@ -51,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             stop_expiry.set()
-            await expiry
+            await asyncio.gather(expiry, reminders)
             if training:
                 await training
             engine.dispose()
@@ -76,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(inventory_router)
     app.include_router(prediction_router)
     app.include_router(demand_router)
+    app.include_router(engagement_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

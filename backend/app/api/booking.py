@@ -10,6 +10,7 @@ from app.api.customer import Customer, Offset, PageSize
 from app.api.dependencies import DB, Principal, require_roles, require_shop_access
 from app.models.booking import EXPIRABLE, BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import RationCard
+from app.services.notifications import notify
 from app.models.identity import AuditLog, Role, Shop
 from app.models.queue import QueueRecord, QueueStatus
 from app.schemas.booking import (
@@ -174,6 +175,7 @@ def cancel(token_id: UUID, customer: Customer, db: DB) -> BookingView:
             raise HTTPException(409, "This booking can no longer be cancelled")
         booking.status = TokenStatus.CANCELLED
         booking.cancelled_at = now
+        notify(db, user_id, "booking_cancelled", booking.id)
         db.add(AuditLog(actor_id=user_id, target_id=booking.id, action="token.cancelled"))
     return finish_booking(db, booking, slot, shop, now)
 

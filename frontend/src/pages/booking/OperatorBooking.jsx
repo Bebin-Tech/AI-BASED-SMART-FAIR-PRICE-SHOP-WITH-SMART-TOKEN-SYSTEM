@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { useState } from 'react'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
@@ -52,7 +53,7 @@ function SlotEditor({ shopId }) {
         <form className="auth-form customer-form" onSubmit={event => submit(event, true)} key={slots.data.daily_limit}>
           <label htmlFor="daily-limit">{t('dailyLimit')}</label>
           <input type="number" name="daily_limit" id="daily-limit" defaultValue={slots.data.daily_limit} min={1} max={10000} required />
-          <button className="secondary" disabled={pending}>{t('saveLimit')}</button>
+          <Button variant="secondary" disabled={pending}>{t('saveLimit')}</Button>
         </form>
         <form className="auth-form customer-form" onSubmit={event => submit(event, false)}>
           <label htmlFor="slot-start">{t('slotStart')}</label>
@@ -61,7 +62,7 @@ function SlotEditor({ shopId }) {
           <input type="time" name="end" id="slot-end" required />
           <label htmlFor="slot-capacity">{t('slotCapacity')}</label>
           <input type="number" name="capacity" id="slot-capacity" min={1} max={1000} required />
-          <button className="primary" disabled={pending}>{t('addSlot')}</button>
+          <Button disabled={pending}>{t('addSlot')}</Button>
         </form>
         <ul className="shops-list">
           {slots.data.items.map(slot => <li className="shop-row" key={slot.id}>
@@ -118,7 +119,7 @@ export function VerifyForm({ shopId, onVerified }) {
       <form className="auth-form customer-form" aria-busy={pending} onSubmit={submit}>
         <label htmlFor="verify-qr-file">{t('qrImage')}</label>
         <input id="verify-qr-file" name="qr" type="file" accept="image/png,image/jpeg" required />
-        <button className="primary" disabled={pending}>{t(pending ? 'working' : 'verifyToken')}</button>
+        <Button disabled={pending}>{t(pending ? 'working' : 'verifyToken')}</Button>
       </form>
       {message && <p className="error" role="alert">{t(message)}</p>}
       {verified && <p className="save-status" role="status">{t('verifiedToken')} <strong>{verified.token_number}</strong> · {t(verified.status)}</p>}

@@ -38,6 +38,8 @@ The [waiting-time prediction guide](docs/waiting-time-prediction.md) covers queu
 
 The [stock demand forecasting guide](docs/stock-demand-forecasting.md) covers shop forecasts, stock utilization, replenishment recommendations, and CSV reports.
 
+The [notifications and complaints guide](docs/notifications-and-complaints.md) covers reminders, customer complaints, administrator responses, and the shared portal design.
+
 ## Provision the first government administrator
 
 Run the following command with the stack running. The command prompts for the password and stores its Argon2id hash. Use the email address and password in the login endpoint. Shop administrators and staff are provisioned for an existing shop through the government-only API.

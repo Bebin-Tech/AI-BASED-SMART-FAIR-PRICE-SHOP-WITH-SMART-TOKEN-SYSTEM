@@ -1,3 +1,4 @@
+import { Panel } from '../../components/ui'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
@@ -39,14 +40,14 @@ function Dashboard({ shopId, administrator }) {
     <>
       <Summary resource={summary} administrator={administrator} />
       <div className={administrator ? 'operator-workspace admin-workspace' : 'operator-workspace staff-workspace'}>
-        <section className="content-card operator-queue" aria-labelledby="dashboard-queue">
+        <Panel className="operator-queue" aria-labelledby="dashboard-queue">
           <h2 id="dashboard-queue">{t('liveQueue')}</h2>
           <StaffQueue shopId={shopId} showShop={false} />
-        </section>
-        <section className="content-card operator-check-in" aria-labelledby="dashboard-check-in">
+        </Panel>
+        <Panel className="operator-check-in" aria-labelledby="dashboard-check-in">
           <h2 id="dashboard-check-in">{t('shopCheckIn')}</h2>
           <VerifyForm shopId={shopId} onVerified={summary.retry} />
-        </section>
+        </Panel>
       </div>
       {administrator && <Link className="action-link" to="booking-slots">{t('manageSlots')}</Link>}
     </>

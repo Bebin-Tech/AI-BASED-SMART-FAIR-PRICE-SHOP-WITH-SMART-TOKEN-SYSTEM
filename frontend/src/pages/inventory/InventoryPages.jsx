@@ -1,3 +1,4 @@
+import { Button, Panel } from '../../components/ui'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -52,7 +53,7 @@ export function CommodityCatalogPage() {
   const [formRevision, setFormRevision] = useState(0)
   const catalog = useResourceQuery(`/catalog/commodities?limit=20&offset=${page * 20}`, readBooking)
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('commodityCatalog')}</h1>
       <CommodityForm key={`${editing?.id || 'new'}-${formRevision}`} selected={editing} onSaved={() => {
         setEditing(null)
@@ -69,7 +70,7 @@ export function CommodityCatalogPage() {
         </li>)}</ul>
         <InventoryPager page={page} setPage={setPage} more={catalog.data.has_more} />
       </>}
-    </section>
+    </Panel>
   )
 }
 
@@ -89,7 +90,7 @@ function SetupForm({ shopId, choices, refresh }) {
       <label htmlFor="stock-threshold">{t('stockThreshold')}</label>
       <input id="stock-threshold" name="threshold" type="number" min="0" step="0.001" required />
       <InventoryFeedback action={action} />
-      <button className="primary" disabled={action.pending || !choices.length}>{t('save')}</button>
+      <Button disabled={action.pending || !choices.length}>{t('save')}</Button>
     </form>
   )
 }
@@ -129,7 +130,7 @@ function MovementForm({ shopId, choices, refresh }) {
       <label htmlFor="stock-reason">{t('stockReason')}</label>
       <input id="stock-reason" name="reason" maxLength={240} required />
       <InventoryFeedback action={action} />
-      <button className="primary" disabled={action.pending || !choices.length}>{t('recordStock')}</button>
+      <Button disabled={action.pending || !choices.length}>{t('recordStock')}</Button>
     </form>
   )
 }
@@ -238,7 +239,7 @@ export function AllocateEntitlementsPage() {
   }
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('manageEntitlements')}</h1>
       <Link className="action-link" to={`${rolePaths[session.account.role]}/customers`}>{t('shopCustomers')}</Link>
       <form className="auth-form customer-form" onSubmit={submit}>
@@ -249,7 +250,7 @@ export function AllocateEntitlementsPage() {
         <label htmlFor="allocation-quantity">{t('allocated')}</label>
         <input id="allocation-quantity" name="quantity" type="number" step="0.001" min="0" required />
         <InventoryFeedback action={action} />
-        <button className="primary" disabled={action.pending || !catalog.data?.length || resource.status !== 'ready'}>{t('save')}</button>
+        <Button disabled={action.pending || !catalog.data?.length || resource.status !== 'ready'}>{t('save')}</Button>
       </form>
       {month && <LoadState resource={resource} />}
       {resource.data?.items.length === 0 && <p>{t('noEntitlements')}</p>}
@@ -261,6 +262,6 @@ export function AllocateEntitlementsPage() {
           </div>)}
         </dl>
       )}
-    </section>
+    </Panel>
   )
 }

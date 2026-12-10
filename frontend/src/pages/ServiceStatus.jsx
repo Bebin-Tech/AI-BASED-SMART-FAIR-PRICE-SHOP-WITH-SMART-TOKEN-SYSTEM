@@ -1,3 +1,4 @@
+import { Button } from '../components/ui'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Brand } from '../components/Brand'
@@ -26,10 +27,10 @@ export function ServiceStatus({ standalone = false }) {
     <section className={standalone ? 'content-card message-card' : 'content-card'}>
       <h1>{t('statusTitle')}</h1>
       <p className="muted" role="status">{t(statusLabels[status])}</p>
-      <button className="secondary action-link" disabled={status === 'checking'} onClick={() => {
+      <Button variant="secondary" className="action-link" disabled={status === 'checking'} onClick={() => {
         setStatus('checking')
         setAttempt(previous => previous + 1)
-      }}>{t('retry')}</button>
+      }}>{t('retry')}</Button>
       {standalone && <Link className="action-link" to="/">{t('returnPortal')}</Link>}
     </section>
   )

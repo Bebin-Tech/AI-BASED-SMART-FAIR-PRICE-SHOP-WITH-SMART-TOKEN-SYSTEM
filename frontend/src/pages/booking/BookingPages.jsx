@@ -1,3 +1,4 @@
+import { Button, Panel } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -58,7 +59,7 @@ function BookingForm({ shop, original }) {
   }
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t(original ? 'reschedule' : 'bookSlot')}</h1>
       <p className="muted">{shop.name}</p>
       {original && <p>{original.token_number}</p>}
@@ -85,11 +86,11 @@ function BookingForm({ shop, original }) {
         )}
         {error && <p className="error" role="alert">{t(error)}</p>}
         {error === 'cardRequired' && <Link className="action-link" to="/portal/customer/ration-card">{t('rationCard')}</Link>}
-        <button className="primary" disabled={!selected || waiting || resource.status !== 'ready'}>
+        <Button disabled={!selected || waiting || resource.status !== 'ready'}>
           {t(waiting ? 'working' : original ? 'reschedule' : 'bookSlot')}
-        </button>
+        </Button>
       </form>
-    </section>
+    </Panel>
   )
 }
 
@@ -98,7 +99,7 @@ export function BookShopPage() {
   const { t } = useLanguage()
   const resource = useResourceQuery(`/customer/shops/${encodeURIComponent(shopId)}`, readBooking)
   if (resource.data) return <BookingForm key={shopId} shop={resource.data} />
-  return <section className="content-card"><h1>{t('bookSlot')}</h1><LoadState resource={resource} /></section>
+  return <Panel><h1>{t('bookSlot')}</h1><LoadState resource={resource} /></Panel>
 }
 
 export function ReschedulePage() {
@@ -110,12 +111,12 @@ export function ReschedulePage() {
     return <BookingForm key={original.id} shop={{ id: original.shop_id, name: original.shop_name }} original={original} />
   }
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('reschedule')}</h1>
       <LoadState resource={resource} />
       {resource.data && <p>{t('slotUnavailable')}</p>}
       <Link className="action-link" to="/portal/customer/bookings">{t('bookings')}</Link>
-    </section>
+    </Panel>
   )
 }
 
@@ -151,15 +152,15 @@ function BookingCard({ booking, refresh }) {
       <p><strong>{t(booking.status)}</strong></p>
       <div className="booking-actions">
         <Link className="secondary" to={`${booking.id}/queue`}>{t('viewQueue')}</Link>
-        {booking.has_qr && <button className="secondary" disabled={pending} onClick={() => handle('download')}>{t('downloadQr')}</button>}
+        {booking.has_qr && <Button variant="secondary" disabled={pending} onClick={() => handle('download')}>{t('downloadQr')}</Button>}
         {booking.can_manage && <>
           <Link className="secondary" to={`${booking.id}/reschedule`}>{t('reschedule')}</Link>
-          <button className="secondary" disabled={pending} onClick={() => setConfirm(!confirm)}>{t('cancelBooking')}</button>
+          <Button variant="secondary" disabled={pending} onClick={() => setConfirm(!confirm)}>{t('cancelBooking')}</Button>
         </>}
       </div>
       {confirm && <div>
         <p>{t('confirmCancel')}</p>
-        <button className="primary action-link" disabled={pending} onClick={() => handle('cancel')}>{t('confirmCancelAction')}</button>
+        <Button className="action-link" disabled={pending} onClick={() => handle('cancel')}>{t('confirmCancelAction')}</Button>
       </div>}
       {error && <p className="error" role="alert">{t(error)}</p>}
     </article>
@@ -171,7 +172,7 @@ export function BookingsPage() {
   const [page, setPage] = useState(0)
   const resource = useResourceQuery(`${BASE}?limit=20&offset=${page * 20}`, readBooking)
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('bookings')}</h1>
       <Link className="action-link" to="/portal/customer/shops">{t('findShops')}</Link>
       <LoadState resource={resource} />
@@ -185,6 +186,6 @@ export function BookingsPage() {
           </nav>
         )}
       </>}
-    </section>
+    </Panel>
   )
 }

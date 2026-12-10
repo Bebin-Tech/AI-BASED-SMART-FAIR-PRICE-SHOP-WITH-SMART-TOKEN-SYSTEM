@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.booking import ACTIVE, EXPIRABLE, FREE_CAPACITY, BookingSlot, TokenBooking, TokenStatus
+from app.services.notifications import notify
 from app.models.identity import AuditLog, Shop, User
 from app.schemas.booking import BookingView, SlotView
 
@@ -153,5 +154,6 @@ def write_booking(
     db.add(booking)
     db.flush()
     action = "token.rescheduled" if replaced is not None else "token.booked"
+    notify(db, customer_id, "booking_rescheduled" if replaced is not None else "booking_created", booking.id)
     db.add(AuditLog(actor_id=customer_id, target_id=booking.id, action=action))
     return booking

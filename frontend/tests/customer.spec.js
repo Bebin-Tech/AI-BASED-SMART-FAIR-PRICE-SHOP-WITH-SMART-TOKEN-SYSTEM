@@ -85,6 +85,7 @@ test('customer records, card masking, discovery, and Tamil entitlements on mobil
   await expect(page.getByLabel('Ration card number')).toHaveCount(0)
 
   await searchAndView(page, shop)
+  await page.getByRole('button', { name: 'Service menu' }).click()
   await page.getByRole('navigation').getByRole('link', { name: 'Monthly entitlements' }).click()
   await expect(page.getByText('16.875 kg')).toBeVisible()
   await page.getByRole('button', { name: 'தமிழ்' }).click()

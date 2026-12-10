@@ -20,6 +20,7 @@ from app.core.security import passwords
 from app.database.connection import build_engine
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import Commodity, RationCard
+from app.models.engagement import Notification
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 from app.models.inventory import Distribution, DistributionItem, Inventory, StockKind, StockTransaction
 from app.services import bookings, demand
@@ -133,6 +134,7 @@ def cleanup(engine, run):
         db.execute(delete(AuditLog).where(AuditLog.actor_id.in_(users)))
         for table in (RationCard, AuthSession, ShopAssignment):
             db.execute(delete(table).where(table.user_id.in_(users)))
+        db.execute(delete(Notification).where(Notification.user_id.in_(users)))
         db.execute(delete(User).where(User.id.in_(users)))
         db.execute(delete(Commodity).where(Commodity.code.in_([f"FCRICE-{run.upper()}", f"FCDAL-{run.upper()}"])))
         db.execute(delete(Shop).where(Shop.id.in_(shops)))

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.booking import TokenBooking, TokenStatus
 from app.models.customer import Commodity, MonthlyEntitlement, RationCard
+from app.services.notifications import notify
 from app.models.identity import AuditLog, Shop
 from app.models.inventory import Distribution, DistributionItem, Inventory, StockKind, StockTransaction
 from app.models.queue import QueueRecord, QueueStatus
@@ -159,6 +160,7 @@ def distribute(db: Session, shop_id: UUID, entry_id: UUID, actor_id: UUID, amoun
     booking.status = TokenStatus.COMPLETED
     entry.status = QueueStatus.COMPLETED
     entry.finished_at = now
+    notify(db, booking.customer_id, "distribution_completed", transaction.id)
     db.add(AuditLog(actor_id=actor_id, target_id=transaction.id, action="distribution.completed"))
     result = receipt_for(db, transaction)
     db.commit()

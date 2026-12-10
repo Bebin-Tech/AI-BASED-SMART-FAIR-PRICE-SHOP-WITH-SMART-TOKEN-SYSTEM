@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { useState } from 'react'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
@@ -88,8 +89,8 @@ export function InventoryPager({ page, setPage, more }) {
   const { t } = useLanguage()
   return !page && !more ? null : (
     <nav className="pagination" aria-label={t('pages')}>
-      <button className="secondary" type="button" disabled={!page} onClick={() => setPage(page - 1)}>{t('previous')}</button>
-      <button className="secondary" type="button" disabled={!more || page >= 5000} onClick={() => setPage(page + 1)}>{t('next')}</button>
+      <Button variant="secondary" type="button" disabled={!page} onClick={() => setPage(page - 1)}>{t('previous')}</Button>
+      <Button variant="secondary" type="button" disabled={!more || page >= 5000} onClick={() => setPage(page + 1)}>{t('next')}</Button>
     </nav>
   )
 }

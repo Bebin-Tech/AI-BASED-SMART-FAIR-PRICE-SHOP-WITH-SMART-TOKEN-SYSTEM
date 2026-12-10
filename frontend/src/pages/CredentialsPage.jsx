@@ -1,3 +1,4 @@
+import { Button } from '../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/auth'
@@ -47,7 +48,7 @@ export function CredentialsPage({ registering = false }) {
         />
         {registering && <p className="field-hint" id="password-help">{t('passwordHelp')}</p>}
         {error && <p className="error" role="alert">{t(error)}</p>}
-        <button className="primary" disabled={pending}>{t(pending ? 'working' : registering ? 'create' : 'signIn')}</button>
+        <Button disabled={pending}>{t(pending ? 'working' : registering ? 'create' : 'signIn')}</Button>
       </form>
       <p className="form-footer">
         {t(registering ? 'alreadyRegistered' : 'newHere')}{' '}

@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.ai.features import observe_check_in
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
+from app.models.engagement import Notification
+from app.services.notifications import notify
 from app.models.identity import AuditLog, Shop
 from app.models.queue import RUNNING, QueueRecord, QueueStatus
 from app.schemas.queue import CustomerQueue, FinishService, OperatorQueue, OperatorToken, QueueOverview, QueueToken
@@ -95,6 +97,7 @@ def enqueue(db: Session, booking: TokenBooking, now: datetime, actor_id: UUID) -
     booking.status = TokenStatus.WAITING
     booking.confirmed_at = booking.confirmed_at or now
     observe_check_in(db, entry, now)
+    notify(db, booking.customer_id, "booking_confirmed", booking.id)
     db.add(AuditLog(actor_id=actor_id, target_id=booking.id, action="token.confirmed"))
     return entry
 
@@ -115,6 +118,14 @@ def call_next(db: Session, shop_id: UUID, actor_id: UUID) -> OperatorQueue:
     record.status = QueueStatus.NOW_SERVING
     record.called_at = now
     booking.status = TokenStatus.NOW_SERVING
+    notify(db, booking.customer_id, "queue_called", booking.id)
+    following = db.scalar(select(TokenBooking).join(QueueRecord).where(
+        *scope, QueueRecord.status == QueueStatus.WAITING, TokenBooking.status == TokenStatus.WAITING,
+        ~select(Notification.id).where(Notification.kind == "queue_approaching",
+            Notification.event_id == TokenBooking.id).exists(),
+    ).order_by(QueueRecord.checked_in_at, QueueRecord.id).limit(1))
+    if following is not None:
+        notify(db, following.customer_id, "queue_approaching", following.id)
     db.add(AuditLog(actor_id=actor_id, target_id=booking.id, action="queue.called"))
     result = read_snapshot(db, shop.id, day, now).operator()
     db.commit()

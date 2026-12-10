@@ -1,3 +1,4 @@
+import { Panel } from '../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/auth'
@@ -18,23 +19,23 @@ export function OverviewPage() {
         <p>{t(`${account.role}_detail`)}</p>
       </div>
       <div className="portal-grid">
-        <section className="content-card">
+        <Panel>
           <h2>{t('account')}</h2>
           <p className="account-identifier">{account.email || account.phone || t('noEmail')}</p>
           <Link className="action-link" to={`${root}/account`}>{t('account')}</Link>
-        </section>
+        </Panel>
         {shopRoles.includes(account.role) && (
-          <section className="content-card">
+          <Panel>
             <h2>{t('access')}</h2>
             {account.shop_ids.length === 0 && <p className="muted">{t('noShops')}</p>}
             <Link className="action-link" to={`${root}/shops`}>{t('access')}</Link>
-          </section>
+          </Panel>
         )}
         {account.role === 'GOVERNMENT_ADMIN' && (
-          <section className="content-card">
+          <Panel>
             <h2>{t('status')}</h2>
             <Link className="action-link" to={`${root}/status`}>{t('statusTitle')}</Link>
-          </section>
+          </Panel>
         )}
       </div>
     </>
@@ -45,14 +46,14 @@ export function AccountPage() {
   const { session: { account } } = useAuth()
   const { t } = useLanguage()
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('account')}</h1>
       <dl className="account-details">
         <div><dt>{t('role')}</dt><dd>{t(account.role)}</dd></div>
         {account.email && <div><dt>{t('email')}</dt><dd>{account.email}</dd></div>}
         {account.phone && <div><dt>{t('phone')}</dt><dd>{account.phone}</dd></div>}
       </dl>
-    </section>
+    </Panel>
   )
 }
 
@@ -89,11 +90,11 @@ export function ShopsPage() {
   const { t } = useLanguage()
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('access')}</h1>
       {account.shop_ids.length === 0 ? <p className="muted">{t('noShops')}</p> : (
         <ul className="shops-list">{account.shop_ids.map(shopId => <ShopAccess key={shopId} shopId={shopId} />)}</ul>
       )}
-    </section>
+    </Panel>
   )
 }

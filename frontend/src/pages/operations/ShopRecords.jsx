@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -46,7 +47,7 @@ function CustomerDirectory({ shopId }) {
           <label htmlFor="customer-search">{t(administrator ? 'adminCustomerSearch' : 'customerSearch')}</label>
           <input id="customer-search" name="query" type="search" maxLength={120} />
         </div>
-        <button className="primary">{t('search')}</button>
+        <Button>{t('search')}</Button>
       </form>
       <LoadState resource={resource} />
       {resource.data && !resource.data.items.length && <p role="status">{t('noShopCustomers')}</p>}

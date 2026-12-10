@@ -1,3 +1,4 @@
+import { Panel } from '../../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -91,12 +92,12 @@ export function ProfilePage() {
   const ready = profile.status === 'ready' && districts.status === 'ready'
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('customerProfile')}</h1>
       {ready ? <ProfileForm profile={profile.data} districts={districts.data} /> : (
         <LoadState resource={profile.status !== 'ready' ? profile : districts} />
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -135,10 +136,10 @@ export function RationCardPage() {
   const card = useCustomerQuery('/ration-card')
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('rationCard')}</h1>
       {card.status === 'ready' ? <CardForm initialCard={card.data} /> : <LoadState resource={card} />}
-    </section>
+    </Panel>
   )
 }
 
@@ -153,7 +154,7 @@ export function EntitlementsPage() {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 })
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('entitlements')}</h1>
       <LoadState resource={resource} />
       {data && (
@@ -180,6 +181,6 @@ export function EntitlementsPage() {
           )}
         </>
       )}
-    </section>
+    </Panel>
   )
 }

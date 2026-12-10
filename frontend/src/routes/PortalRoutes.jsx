@@ -20,6 +20,7 @@ import { ShopBookingsPage, ShopCustomersPage } from '../pages/operations/ShopRec
 import { AllocateEntitlementsPage, CommodityCatalogPage, ShopInventoryPage } from '../pages/inventory/InventoryPages'
 import { CommodityForecastPage, DemandForecastPage } from '../pages/inventory/DemandForecastPages'
 import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDistributionsPage } from '../pages/inventory/DistributionPages'
+import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaintPage } from '../pages/engagement/EngagementPages'
 import { rolePaths, shopRoles } from './roles'
 
 function MessagePage({ forbidden = false }) {
@@ -94,6 +95,12 @@ export function PortalRoutes() {
           <Route element={<PortalLayout key={role} />}>
             <Route index element={role === 'SHOP_ADMIN' ? <ShopAdminDashboard />
               : role === 'SHOP_STAFF' ? <ShopStaffDashboard /> : <OverviewPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            {role === 'CUSTOMER' && <Route path="complaints/new" element={<SubmitComplaintPage />} />}
+            {role !== 'SHOP_STAFF' && <>
+              <Route path="complaints" element={<ComplaintsPage admin={role !== 'CUSTOMER'} />} />
+              <Route path="complaints/:complaintId" element={<ComplaintDetailPage admin={role !== 'CUSTOMER'} />} />
+            </>}
             <Route path="account" element={<AccountPage />} />
             {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
             {shopRoles.includes(role) && <Route path="verify-token" element={<VerifyTokenPage />} />}

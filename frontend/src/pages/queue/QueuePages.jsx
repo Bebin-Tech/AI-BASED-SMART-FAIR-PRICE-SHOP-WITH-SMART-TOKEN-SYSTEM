@@ -1,3 +1,4 @@
+import { Panel } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -36,7 +37,7 @@ export function CustomerQueuePage() {
   const queue = useLiveQueue(`/customer/bookings/${id}/queue`, `/api/v1/ws/queues/bookings/${id}`)
   const data = queue.data
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{t('liveQueue')}</h1>
       <QueueConnection queue={queue} />
       {data && (
@@ -58,7 +59,7 @@ export function CustomerQueuePage() {
         </>
       )}
       <Link className="action-link" to="/portal/customer/bookings">{t('bookings')}</Link>
-    </section>
+    </Panel>
   )
 }
 

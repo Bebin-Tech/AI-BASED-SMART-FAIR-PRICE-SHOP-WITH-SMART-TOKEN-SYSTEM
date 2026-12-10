@@ -1,3 +1,4 @@
+import { Button } from '../components/ui'
 import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/auth'
@@ -60,9 +61,9 @@ export function PhonePage() {
           </>
         )}
         {error && <p className="error" role="alert">{t(error)}</p>}
-        <button className="primary" ref={requestButton} disabled={pending}>
+        <Button ref={requestButton} disabled={pending}>
           {t(pending ? 'working' : confirm ? 'verifyCode' : 'sendCode')}
-        </button>
+        </Button>
         {confirm && <button type="button" className="secondary" disabled={pending} onClick={() => {
           setConfirm(null)
           setVerifiedToken('')

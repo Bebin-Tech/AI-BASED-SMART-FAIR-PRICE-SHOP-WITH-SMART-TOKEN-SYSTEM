@@ -1,3 +1,4 @@
+import { Button, Panel } from '../../components/ui'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -75,11 +76,11 @@ function ForecastList({ shopId }) {
             <label htmlFor="forecast-search">{t('findCommodity')}</label>
             <input id="forecast-search" name="q" type="search" maxLength={120} defaultValue={q} key={q} />
           </div>
-          <button className="secondary" type="submit">{t('search')}</button>
+          <Button variant="secondary" type="submit">{t('search')}</Button>
         </form>
-        <button className="secondary" type="button" onClick={download} disabled={downloading || !data?.items.length}>
+        <Button variant="secondary" type="button" onClick={download} disabled={downloading || !data?.items.length}>
           {t(downloading ? 'working' : 'downloadForecast')}
-        </button>
+        </Button>
       </div>
       {downloadError && <p className="error" role="alert">{t('unavailable')}</p>}
       <LoadState resource={resource} />
@@ -195,7 +196,7 @@ export function CommodityForecastPage() {
   const data = resource.data
 
   return (
-    <section className="content-card">
+    <Panel>
       <h1>{data ? commodityName(data.item.commodity, language) : t('demandForecast')}</h1>
       <Link className="action-link" to={`${ROOT}${search}`}>{t('demandForecast')}</Link>
       <LoadState resource={resource} />
@@ -204,6 +205,6 @@ export function CommodityForecastPage() {
         <CommodityProjection row={data.item} />
         <StockUtilization history={data.history} unit={data.item.commodity.unit} />
       </>}
-    </section>
+    </Panel>
   )
 }
