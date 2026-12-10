@@ -1,0 +1,44 @@
+# Implementation plan
+
+## Architecture
+
+React owns navigation and presentation. Axios calls versioned FastAPI endpoints through a same-origin proxy. FastAPI owns authorization, application rules, and SQLAlchemy access to PostgreSQL. PostgreSQL is the selected transactional store. The API is the storage-independent client contract. Firebase Authentication can supply verified phone identities, Firebase Storage can hold private complaint documents, and FCM can deliver push notifications after those services are configured. Each Firebase integration will be mediated by backend authorization. Firestore would require a separate repository and transaction implementation if selected later.
+
+Add API routers, Pydantic schemas, domain services, repositories, and SQLAlchemy models as each phase introduces them. Keep configuration and engine construction centralized. Store machine-learning training code and evaluation artifacts separately from request handlers.
+
+## Data model for the next phases
+
+| Tables | Relationships and integrity |
+| --- | --- |
+| users, customer_profiles, ration_cards | Unique login identity, one profile per customer, and protected card details with ownership controls. |
+| districts, ration_shops, shop_staff | District-to-shop and user-to-shop relationships. Enforce shop scope on every staff operation. Deactivate shops without erasing history. |
+| commodities, stock_inventory, stock_transactions, monthly_entitlements | Inventory keyed by shop and commodity. Use fixed precision quantities and retain an immutable stock ledger. Validate distribution against stock and the card's entitlement period. |
+| token_bookings, queue_records, distribution_transactions | Unique daily shop token numbers, constrained active bookings, and one completed distribution per token. Lock capacity and stock rows in transactions. |
+| notifications, complaints, ai_prediction_records, audit_logs, system_settings | Index owner and shop scope. Retain delivery and status history. Record model version and data provenance alongside predictions. Protect audit records with restricted write and read paths. |
+
+Use generated primary keys, foreign keys, and UTC timestamps. Index shop/date/status for queue reads, card/period for entitlement reads, and shop/commodity/date for ledger reports. Introduce migrations in Phase 2. Restrict personal data to the customer and authorized shop or government roles. Use the shop timezone for booking windows and reporting dates.
+
+## Phase sequence
+
+| Phase | Delivery and verification |
+| --- | --- |
+| 1 | React, FastAPI, environment configuration, PostgreSQL connection, and service smoke checks. |
+| 2 | Migrations, user and tenant schema, password and phone identity flows, JWT refresh and role authorization. Test role and shop isolation. |
+| 3 | App shells, routing guards, responsive navigation, English and Tamil localization. Test navigation and viewport behavior. |
+| 4 | Customer profile, ration cards, entitlement reads, and searchable shop discovery. Test ownership and query filters. |
+| 5 | Slots, transactional capacity, signed QR verification, token history, cancellation, rescheduling, and expiry. Test concurrent capacity and token lifecycle. |
+| 6 | Shop-scoped live queues, counter assignment, and reconnect handling. Test concurrent staff actions and live updates. |
+| 7 | Shop admin and staff workflows. Test permissions and shop isolation through the UI and API. |
+| 8 | Commodity, entitlement, inventory, and atomic distribution operations. Test stock balance, idempotency, and receipts. |
+| 9 | Collect wait and service records, train and persist a regression model, and provide a fallback estimate. Report MAE, RMSE, R², and training data provenance. |
+| 10 | Forecast commodity demand using distribution history. Validate forecasts using time-ordered evaluation and surface shortages. |
+| 11 | In-app notifications, optional FCM, private complaint uploads, and complaint tracking. Test retries, attachment access, and status delivery. |
+| 12 | Government analytics with server filters and PDF/CSV exports. Reconcile reports against ledger and booking records. |
+| 13 | Harden rate limits, secrets, logging, data access, background workers, and indexes. Run defensive checks and document measured limits. |
+| 14 | Run end-to-end, concurrency, accessibility, security, and load checks. Resolve critical and high-priority issues before approval for deployment. |
+
+At each phase boundary, record the checks run and their results, update setup and API documentation, then commit the phase when repository write access is available. Push after a GitHub remote is configured.
+
+## Development progress
+
+Phase 1 established the React and FastAPI projects, the Compose stack, and the PostgreSQL readiness check. The backend test suite passed all three health and CORS tests. The React build passed. Local smoke checks loaded the React HTML and served module and confirmed that both the direct API and Vite-proxied API successfully queried PostgreSQL. Phase 2 starts with migrations and authentication.
