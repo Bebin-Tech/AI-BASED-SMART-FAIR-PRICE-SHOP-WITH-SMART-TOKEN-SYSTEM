@@ -120,15 +120,21 @@ def refresh(db: DB, key: Key, request: Request, response: Response) -> AccessTok
             AuthSession.refresh_digest == digest_refresh(token), AuthSession.revoked_at.is_(None),
             AuthSession.expires_at > func.now(), AuthSession.user_id.in_(active_users),
         ).values(refresh_digest=digest_refresh(replacement))
-        .returning(AuthSession.user_id, AuthSession.id, AuthSession.expires_at)
-    ).one_or_none()
+        .returning(
+            AuthSession.user_id.label("subject_id"),
+            AuthSession.id.label("session_id"),
+            AuthSession.expires_at.label("session_expires_at"),
+        )
+    ).mappings().one_or_none()
     if session is None:
         raise unauthorized()
-    user_id, session_id, expires_at = session
     db.commit()
+    expires_at = session["session_expires_at"]
     expires_at = expires_at.replace(tzinfo=UTC) if expires_at.tzinfo is None else expires_at
     remaining = max(1, int((expires_at - datetime.now(UTC)).total_seconds()))
-    return session_response(response, request, key, user_id, session_id, replacement, remaining)
+    return session_response(
+        response, request, key, session["subject_id"], session["session_id"], replacement, remaining,
+    )
 
 
 @router.post("/auth/logout", status_code=204, dependencies=[BrowserOrigin], tags=["authentication"])

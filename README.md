@@ -18,7 +18,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/health/ready
 Invoke-RestMethod http://localhost:5173/api/v1/health/ready
 ```
 
-Open [the React status page](http://localhost:5173/) or [the FastAPI documentation](http://localhost:8000/docs). Postgres uses a named volume and is accessible to the Compose services. FastAPI and Vite are bound to host loopback. The Vite development server forwards requests under /api to FastAPI. Run docker compose down to stop the services and retain database data.
+Open [the React sign-in page](http://localhost:5173/) or [the FastAPI documentation](http://localhost:8000/docs). Customers can create an account in React. Administrators and staff sign in with accounts provisioned for their role. Select English or தமிழ் in the header to set the language for this browser. Postgres uses a named volume and is accessible to the Compose services. The Vite development server forwards requests under /api to FastAPI. Run docker compose down to stop the services and retain database data.
 
 Generate the signing secret once for each environment and keep the existing value across restarts. Existing local installations can add the JWT_SECRET line to their .env and run the same generation command. The API keeps its public health routes available when no signing secret is configured.
 
@@ -53,6 +53,12 @@ npm run dev -- --host 127.0.0.1
 ```
 
 Set JWT_SECRET in the API shell to enable authentication during a manual run. For an HTTP-only local browser session, set AUTH_SECURE_COOKIES to false. Use the default secure cookie setting with HTTPS. The API tests run with SQLite and the Compose stack uses PostgreSQL. Liveness reports that the API can serve requests. Readiness returns HTTP 503 until the database query succeeds.
+
+## Browser tests
+
+From frontend, run npm ci, npx playwright install chromium, and npm run test:e2e. The suite starts a dev server and covers the four role portals, direct navigation, sign-in validation, simulated phone sign-in, and Tamil navigation on a mobile viewport. To use an installed Microsoft Edge browser on Windows, set PLAYWRIGHT_CHROMIUM_CHANNEL to msedge and skip the Chromium installation.
+
+To run against a local Compose stack, set FPS_E2E_BASE_URL to http://localhost:5173 and FPS_E2E_LIVE_CREDENTIALS to JSON keyed by role. Each value contains the email and password of a disposable test account. The two shop-role test accounts require exactly one active shop assignment. Keep these values in the test process environment. Use the Playwright filter -g "live API" to run just the real account tests.
 
 ## Deployment scope
 

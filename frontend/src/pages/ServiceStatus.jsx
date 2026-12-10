@@ -1,55 +1,44 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Brand } from '../components/Brand'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { useLanguage } from '../context/language'
 import { checkReadiness } from '../services/health'
 
-const messages = {
-  checking: 'Checking the database connection…',
-  connected: 'The API is connected to the database.',
-  unavailable: 'The API is responding, but the database is unavailable.',
-  unknown: 'The API did not return a verifiable health response.',
-}
+const statusLabels = { checking: 'checking', connected: 'connected', unavailable: 'dbUnavailable', unknown: 'unknown' }
 
-export function ServiceStatus() {
+export function ServiceStatus({ standalone = false }) {
+  const { t } = useLanguage()
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState('checking')
 
   useEffect(() => {
     const controller = new AbortController()
-    checkReadiness(controller.signal)
-      .then(result => {
-        if (!controller.signal.aborted) setStatus(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus('unknown')
-      })
+    checkReadiness(controller.signal).then(result => {
+      if (!controller.signal.aborted) setStatus(result)
+    }).catch(() => {
+      if (!controller.signal.aborted) setStatus('unknown')
+    })
     return () => controller.abort()
   }, [attempt])
 
+  const panel = (
+    <section className={standalone ? 'content-card message-card' : 'content-card'}>
+      <h1>{t('statusTitle')}</h1>
+      <p className="muted" role="status">{t(statusLabels[status])}</p>
+      <button className="secondary action-link" disabled={status === 'checking'} onClick={() => {
+        setStatus('checking')
+        setAttempt(previous => previous + 1)
+      }}>{t('retry')}</button>
+      {standalone && <Link className="action-link" to="/">{t('returnPortal')}</Link>}
+    </section>
+  )
+  if (!standalone) return panel
+
   return (
     <>
-      <header className="bg-[#102854] text-white">
-        <div className="mx-auto max-w-5xl px-5 py-5 text-sm font-semibold tracking-wide sm:px-8">
-          Public Distribution System
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
-        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-6xl">
-          AI-Based Smart Fair Price Shop with Smart Token System
-        </h1>
-        <section className="mt-10 max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="service-heading">
-          <h2 id="service-heading" className="text-xl font-semibold">Development service status</h2>
-          <p className="mt-3 text-slate-700" role="status">{messages[status]}</p>
-          <button
-            className="mt-6 rounded-lg bg-blue-700 px-4 py-2.5 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 disabled:opacity-60"
-            disabled={status === 'checking'}
-            onClick={() => {
-              setStatus('checking')
-              setAttempt(previous => previous + 1)
-            }}
-          >
-            Check again
-          </button>
-        </section>
-      </main>
+      <header className="public-header"><div className="header-content"><Brand /><LanguageSwitch /></div></header>
+      <main>{panel}</main>
     </>
   )
 }

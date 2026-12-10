@@ -1,0 +1,95 @@
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Brand } from '../components/Brand'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { useAuth } from '../context/auth'
+import { useLanguage } from '../context/language'
+import { PortalLayout } from '../layouts/PortalLayout'
+import { PublicLayout } from '../layouts/PublicLayout'
+import { CredentialsPage } from '../pages/CredentialsPage'
+import { PhonePage } from '../pages/PhonePage'
+import { AccountPage, OverviewPage, ShopsPage } from '../pages/PortalPages'
+import { ServiceStatus } from '../pages/ServiceStatus'
+import { rolePaths, shopRoles } from './roles'
+
+function MessagePage({ forbidden = false }) {
+  const { session } = useAuth()
+  const { t } = useLanguage()
+  const home = rolePaths[session?.account.role]
+  return (
+    <section className="content-card message-card">
+      <h1>{t(forbidden ? 'forbidden' : 'notFound')}</h1>
+      {forbidden && <p className="muted">{t('forbiddenDetail')}</p>}
+      <Link className="action-link" to={home || '/sign-in'}>{t(home ? 'returnPortal' : 'signIn')}</Link>
+    </section>
+  )
+}
+
+function PublicOnly() {
+  const { session } = useAuth()
+  const { state } = useLocation()
+  const home = rolePaths[session?.account.role]
+  if (!home) return <Outlet />
+  const destination = state?.from
+  const samePortal = destination === home || destination?.startsWith(`${home}/`)
+  return <Navigate to={samePortal ? destination : home} replace />
+}
+
+function RoleGuard({ role }) {
+  const { session } = useAuth()
+  const { pathname } = useLocation()
+  if (!session) return <Navigate to="/sign-in" state={{ from: pathname }} replace />
+  if (session.account.role !== role) return <MessagePage forbidden />
+  return <Outlet />
+}
+
+function Entry() {
+  const { session } = useAuth()
+  return <Navigate to={rolePaths[session?.account.role] || '/sign-in'} replace />
+}
+
+export function PortalRoutes() {
+  const { status, retry } = useAuth()
+  const { t } = useLanguage()
+
+  if (status !== 'ready') {
+    return (
+      <>
+        <header className="public-header"><div className="header-content"><Brand /><LanguageSwitch /></div></header>
+        <main className="content-card message-card">
+          {status === 'checking' ? <h1 role="status">{t('checkingSession')}</h1> : (
+            <>
+              <h1 role="alert">{t('sessionError')}</h1>
+              <button className="primary action-link" onClick={retry}>{t('retry')}</button>
+            </>
+          )}
+        </main>
+      </>
+    )
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<Entry />} />
+      <Route element={<PublicOnly />}>
+        <Route element={<PublicLayout />}>
+          <Route path="/sign-in" element={<CredentialsPage key="sign-in" />} />
+          <Route path="/register" element={<CredentialsPage key="register" registering />} />
+          <Route path="/sign-in/phone" element={<PhonePage />} />
+        </Route>
+      </Route>
+      <Route path="/status" element={<ServiceStatus standalone />} />
+      {Object.entries(rolePaths).map(([role, path]) => (
+        <Route path={path} key={role} element={<RoleGuard role={role} />}>
+          <Route element={<PortalLayout key={role} />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="account" element={<AccountPage />} />
+            {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
+            <Route path="*" element={<MessagePage />} />
+          </Route>
+        </Route>
+      ))}
+      <Route path="*" element={<MessagePage />} />
+    </Routes>
+  )
+}

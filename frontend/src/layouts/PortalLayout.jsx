@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { Brand } from '../components/Brand'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { useAuth } from '../context/auth'
+import { useLanguage } from '../context/language'
+import { rolePaths, shopRoles } from '../routes/roles'
+
+export function PortalLayout() {
+  const { session, signOut } = useAuth()
+  const { t } = useLanguage()
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const { role } = session.account
+  const root = rolePaths[role]
+  const links = [[root, 'portal'], [`${root}/account`, 'account']]
+  if (shopRoles.includes(role)) links.push([`${root}/shops`, 'access'])
+  if (role === 'GOVERNMENT_ADMIN') links.push([`${root}/status`, 'status'])
+
+  async function logout() {
+    setPending(true)
+    setFailed(false)
+    try {
+      await signOut()
+    } catch {
+      setFailed(true)
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="portal-shell">
+      <a className="skip-link" href="#main">{t('skip')}</a>
+      <aside className="sidebar">
+        <Brand />
+        <p className="sidebar-role">{t(role)}</p>
+        <nav aria-label={t('navigation')}>
+          {links.map(([url, label]) => <NavLink key={url} to={url} end>{t(label)}</NavLink>)}
+        </nav>
+      </aside>
+      <div className="portal-body">
+        <header className="portal-header">
+          <LanguageSwitch />
+          <button type="button" className="secondary" disabled={pending} onClick={logout}>
+            {t(pending ? 'signingOut' : 'signOut')}
+          </button>
+        </header>
+        <main className="portal-content" id="main">
+          {failed && <p className="error" role="alert">{t('signOutError')}</p>}
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

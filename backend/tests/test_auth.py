@@ -94,8 +94,13 @@ def test_refresh_rotation_logout_and_expired_jwt(client):
     assert refreshed.status_code == 200
     assert refreshed.cookies[auth.COOKIE] != old_cookie
     assert client.post("/api/v1/auth/refresh", headers={"Cookie": f"{auth.COOKIE}={old_cookie}"}).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=headers(refreshed.json()["access_token"])).status_code == 200
 
     claims = jwt.decode(token, SECRET, algorithms=["HS256"], issuer=ISSUER, audience=AUDIENCE)
+    renewed_claims = jwt.decode(
+        refreshed.json()["access_token"], SECRET, algorithms=["HS256"], issuer=ISSUER, audience=AUDIENCE,
+    )
+    assert (renewed_claims["sub"], renewed_claims["sid"]) == (claims["sub"], claims["sid"])
     claims["exp"] = datetime.now(UTC) - timedelta(seconds=1)
     expired = jwt.encode(claims, SECRET, algorithm="HS256")
     assert client.get("/api/v1/auth/me", headers=headers(expired)).status_code == 401

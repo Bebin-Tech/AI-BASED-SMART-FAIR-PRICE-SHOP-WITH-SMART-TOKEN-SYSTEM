@@ -27,7 +27,9 @@ The local Compose API applies migrations before startup. For deployment, run mig
 
 Set FIREBASE_PROJECT_ID on the backend and configure Google Application Default Credentials. For Docker, supply credentials through a private read-only mount or the runtime's workload identity. Keep the backend credentials out of React and Git. Enable the Phone sign-in provider, authorize the frontend domain, and configure the SMS regions in Firebase Authentication. Use the Firebase Web SDK phone flow with reCAPTCHA to obtain an ID token and POST it to the exchange endpoint. [Firebase phone sign-in](https://firebase.google.com/docs/auth/web/phone-auth) · [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
 
-The app verifies the token through the Firebase Admin SDK, checks revocation, and accepts a phone-provider identity from the configured project. The endpoint returns 503 when the provider is unconfigured or unavailable. Automated tests use a controlled identity at the provider boundary. Live SMS verification requires the project's Firebase configuration and will be checked with the customer interface.
+The app verifies the token through the Firebase Admin SDK, checks revocation, and accepts a phone-provider identity from the configured project. The endpoint returns 503 when the provider is unconfigured or unavailable.
+
+The React sign-in page offers mobile OTP when VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID have been supplied. Set them in the root .env for Compose or frontend/.env.local for a manual Vite run. These are the public web app parameters for the same Firebase project configured in the backend. Restart Vite after changing them. Use a Firebase-authorized app domain for the live browser flow. The browser tests exercise the OTP form at a simulated provider boundary. Live SMS remains a project-specific integration check.
 
 ## Development checks
 
