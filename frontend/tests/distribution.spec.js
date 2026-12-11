@@ -70,10 +70,11 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await customer.getByRole('radio').check()
     await customer.getByRole('button', { name: 'Book collection slot' }).click()
     await expect(customer.getByRole('heading', { name: 'My bookings' })).toBeVisible()
+    const ticket = customer.locator('.token-ticket').filter({ hasText: fixture.shop_code })
     const pendingQr = customer.waitForEvent('download')
-    await customer.getByRole('button', { name: 'Download QR token' }).click()
+    await ticket.getByRole('button', { name: 'Download QR token' }).click()
     const qr = await pendingQr
-    await customer.getByRole('link', { name: 'View queue' }).click()
+    await ticket.getByRole('link', { name: 'View queue' }).click()
     await expect(customer.getByText('Live updates connected')).toBeVisible()
 
     if (!ownerContext) {
