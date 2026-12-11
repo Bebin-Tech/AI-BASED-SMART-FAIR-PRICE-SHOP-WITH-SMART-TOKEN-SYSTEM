@@ -30,3 +30,9 @@ Microphone input uses the browser's speech recognition service. Customers review
 Accessibility settings are available before and after sign-in. The selected language, 125% large text option and low-bandwidth preference are saved on this browser. Low-bandwidth mode omits the interactive map and charts while keeping data tables, slows background notification checks, and reduces motion. Booking, stock updates and other transactions still use the online APIs.
 
 Install SmartRation through its settings page when the browser offers an installation prompt, or from the browser menu. On iPhone, use Add to Home Screen from the Share menu. The service worker caches a bilingual offline notice and a bounded set of public build assets. Account pages are fetched from the network, and authenticated API data and receipts are excluded from the offline cache.
+
+## Audit downloads and public transparency
+
+Government administrators can download an audit CSV for up to 90 days in India Standard Time. The report includes event, actor and target identifiers, omits routine login and logout events, and records the download in the audit log. Narrow a range that exceeds 10,000 matching events.
+
+Public statistics come from a separate approved snapshot table. The approval preview accepts completed months within the past year and requires at least ten distinct ration cards with recorded distributions. Service-wide receipt and participating-shop counts round down to multiples of five. Participating-shop counts below five are withheld. The public API exposes the month and those two aggregate fields. Administrators can withdraw a published snapshot, and the app keeps its publication record to prevent releasing a revised count for the same period.

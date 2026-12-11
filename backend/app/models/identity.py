@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -81,3 +81,13 @@ class AuditLog(CreatedAt, Base):
     actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
     target_id: Mapped[UUID | None] = mapped_column(Uuid)
     action: Mapped[str] = mapped_column(String(60), index=True)
+
+class PublicStatistics(Base):
+    __tablename__ = "public_statistics"
+
+    month: Mapped[date] = mapped_column(primary_key=True)
+    distributions: Mapped[int]
+    participating_shops: Mapped[int]
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

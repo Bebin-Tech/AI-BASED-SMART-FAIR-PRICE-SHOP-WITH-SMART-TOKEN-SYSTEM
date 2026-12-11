@@ -85,4 +85,61 @@ test('live government risk review escalates an explained alert and records an au
   await flag.getByRole('button', { name: 'Escalate flag' }).click()
   await expect(page.getByText('Escalated', { exact: true })).toBeVisible()
   await expect(page.getByText('fraud.escalated', { exact: true })).toBeVisible()
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download audit CSV' }).click()
+  const download = await pending
+  const report = await readFile(await download.path(), 'utf8')
+  expect(report).toContain('Event ID,Timestamp UTC,Action,Actor ID,Target ID')
+  expect(report).toContain('fraud.escalated')
+  await page.getByRole('link', { name: 'Approve public statistics' }).click()
+  await expect(page.getByRole('heading', { name: 'Approve public statistics' })).toBeVisible()
+  const anonymous = await page.request.get('/api/v1/public/statistics', { headers: { Cookie: '' } })
+  expect(anonymous.ok()).toBe(true)
+  expect(anonymous.headers()['cache-control']).toBe('no-store')
+  for (const row of await anonymous.json()) {
+    expect(Object.keys(row).sort()).toEqual(['distributions', 'month', 'participating_shops'])
+  }
+  await page.goto('/transparency')
+  await expect(page.getByRole('heading', { name: 'Public distribution statistics' })).toBeVisible()
+})
+
+test('transparency requires reviewing month totals before publishing and supports withdrawal', async ({ page }) => {
+  let published = null
+  let withdrawn = false
+  const candidate = { distributions: 25, participating_shops: null }
+  await page.route('**/api/v1/**', route => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path.endsWith('/auth/refresh')) return route.fulfill({ json: { access_token: 'transparency-fixture' } })
+    if (path.endsWith('/auth/me')) return route.fulfill({ json: { role: 'GOVERNMENT_ADMIN', shop_ids: [] } })
+    if (path.endsWith('/public/statistics')) return route.fulfill({ json: published ? [published] : [] })
+    if (path.endsWith('/transparency/2026-01-01')) {
+      if (request.method() === 'POST') {
+        expect(request.postDataJSON()).toEqual(candidate)
+        published = { ...candidate, month: '2026-01-01' }
+        return route.fulfill({ status: 201, json: published })
+      }
+      if (request.method() === 'DELETE') {
+        withdrawn = true
+        published = null
+        return route.fulfill({ status: 204 })
+      }
+      return route.fulfill({ json: { candidate: published || withdrawn ? null : candidate, published, withdrawn } })
+    }
+    return route.fulfill({ status: 404 })
+  })
+  await page.goto('/portal/government/transparency')
+  await expect(page.getByRole('button', { name: 'Approve and publish these totals' })).toHaveCount(0)
+  await page.getByLabel('Completed month').fill('2026-01')
+  await expect(page.getByText('Withheld', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Approve and publish these totals' }).click()
+  await expect(page.getByRole('heading', { name: 'Published snapshot' })).toBeVisible()
+  await page.getByRole('link', { name: 'View the public dashboard' }).click()
+  await expect(page.getByRole('heading', { name: '2026-01' })).toBeVisible()
+  await page.goBack()
+  await page.getByLabel('Completed month').fill('2026-01')
+  await page.getByRole('button', { name: 'Withdraw publication' }).click()
+  await expect(page.getByText('This month’s publication was withdrawn.')).toBeVisible()
+  await page.getByRole('link', { name: 'View the public dashboard' }).click()
+  await expect(page.getByText('No statistics have been approved for publication.')).toBeVisible()
 })

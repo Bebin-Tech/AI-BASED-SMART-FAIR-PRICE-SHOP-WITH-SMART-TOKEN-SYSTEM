@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
-import { readBooking, writeBooking } from '../../services/bookings'
+import { downloadBookingReport, readBooking, writeBooking } from '../../services/bookings'
+import { Link } from 'react-router-dom'
 import { Panel, Button } from '../../components/ui'
 import { LoadState } from '../customer/CustomerRecords'
 
@@ -79,6 +80,7 @@ export function AuditPage() {
   return <div className="grid gap-6">
     <Panel>
       <h1>{t('audit')}</h1>
+      <Link to="/portal/government/transparency">Approve public statistics</Link>
       <LoadState resource={directory} />
       {directory.data && <form className="auth-form customer-form">
         <label htmlFor="risk-shop">Ration shop</label>
@@ -91,6 +93,7 @@ export function AuditPage() {
     </Panel>
     <Panel>
       <h2>Recent audit events</h2>
+      <AuditDownload />
       <LoadState resource={audit} />
       <ul className="service-records">
         {audit.data?.map(row => <li key={row.id}><div>
@@ -100,4 +103,33 @@ export function AuditPage() {
       </ul>
     </Panel>
   </div>
+}
+
+function AuditDownload() {
+  const { authorized } = useAuth()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  async function download(event) {
+    event.preventDefault()
+    const query = new URLSearchParams()
+    for (const [key, value] of new FormData(event.currentTarget)) {
+      if (value) query.set(key, value)
+    }
+    setPending(true)
+    setError('')
+    try {
+      await authorized(token => downloadBookingReport(token, '/government/audit.csv?' + query, 'smartration-audit.csv'))
+    } catch (failure) {
+      setError(failure.response?.status === 422 ? 'Choose a shorter, ordered date range.' : 'Could not download the audit report.')
+    } finally {
+      setPending(false)
+    }
+  }
+  return <form className="auth-form customer-form" onSubmit={download}>
+    <p>Choose dates in India Standard Time. Leave both blank for the last 30 days.</p>
+    <label htmlFor="audit-start">Start date</label><input type="date" id="audit-start" name="start" />
+    <label htmlFor="audit-end">End date</label><input type="date" id="audit-end" name="end" />
+    <Button disabled={pending}>Download audit CSV</Button>
+    {error && <p role="alert">{error}</p>}
+  </form>
 }

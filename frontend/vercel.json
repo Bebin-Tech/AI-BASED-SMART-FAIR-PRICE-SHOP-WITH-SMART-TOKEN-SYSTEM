@@ -12,6 +12,7 @@
     { "source": "/register", "destination": "/index.html" },
     { "source": "/assistant", "destination": "/index.html" },
     { "source": "/preferences", "destination": "/index.html" },
+    { "source": "/transparency", "destination": "/index.html" },
     { "source": "/status", "destination": "/index.html" }
   ]
 }

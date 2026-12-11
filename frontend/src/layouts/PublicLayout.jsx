@@ -11,6 +11,7 @@ export function PublicLayout() {
       <header className="public-header">
         <div className="header-content"><Brand /><div className="header-actions">
           <Link to="/assistant">{t('rationAssistant')}</Link>
+          <Link to="/transparency">{t('publicStatistics')}</Link>
           <Link to="/preferences">{t('accessibilitySettings')}</Link><LanguageSwitch />
         </div></div>
       </header>

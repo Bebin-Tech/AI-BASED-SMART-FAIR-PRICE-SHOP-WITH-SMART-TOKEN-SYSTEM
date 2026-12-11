@@ -28,6 +28,7 @@ import { AuditPage } from '../pages/government/AuditPage'
 import { HouseholdPage } from '../pages/customer/HouseholdPage'
 import { AssistantPage } from '../pages/customer/AssistantPage'
 import { PreferencesPage } from '../pages/PreferencesPage'
+import { PublicTransparency, TransparencyApproval } from '../pages/government/TransparencyPages'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
@@ -75,6 +76,7 @@ export function PortalRoutes() {
 
   const { pathname } = useLocation()
   if (pathname === '/preferences') return <PreferencesPage />
+  if (pathname === '/transparency') return <PublicTransparency />
   if (DesignSystem && pathname === '/design-system') {
     return <Suspense fallback={<p role="status">{t('working')}</p>}><DesignSystem /></Suspense>
   }
@@ -166,6 +168,7 @@ export function PortalRoutes() {
             {role === 'GOVERNMENT_ADMIN' && <Route path="commodities" element={<CommodityCatalogPage />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="wait-model" element={<WaitModelReport />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="audit" element={<AuditPage />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="transparency" element={<TransparencyApproval />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="intelligence" element={
               <Suspense fallback={<p role="status">{t('working')}</p>}><GovernmentIntelligence /></Suspense>
             } />}

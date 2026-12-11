@@ -1,3 +1,6 @@
+import csv
+from datetime import UTC, date, datetime, time, timedelta
+from io import StringIO
 from typing import Literal
 from uuid import UUID
 
@@ -12,9 +15,37 @@ from app.models.booking import TokenBooking
 from app.models.identity import AuditLog, Shop
 from app.models.inventory import Distribution, DistributionItem, StockKind, StockTransaction
 from app.services.fraud import unusual_amount
+from app.services.bookings import SHOP_TIME, now_utc, service_today, utc
 
 router = APIRouter(prefix="/api/v1/government", tags=["audit"])
 VERDICTS = ("fraud.dismissed", "fraud.escalated")
+
+
+@router.get("/audit.csv")
+def audit_csv(admin: Government, db: DB, start: date | None = None, end: date | None = None):
+    end = end or service_today(now_utc())
+    start = start or max(date.min, end - timedelta(days=min((end - date.min).days, 29)))
+    if not 0 <= (end - start).days < 90 or start == date.min or end == date.max:
+        raise HTTPException(422, "Choose an ordered date range of at most 90 days")
+    lower = datetime.combine(start, time.min, SHOP_TIME).astimezone(UTC)
+    upper = datetime.combine(end + timedelta(days=1), time.min, SHOP_TIME).astimezone(UTC)
+    rows = db.scalars(select(AuditLog).where(
+        AuditLog.created_at >= lower, AuditLog.created_at < upper,
+        AuditLog.action.not_in(("auth.login", "auth.logout")),
+    ).order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(10001)).all()
+    if len(rows) > 10000:
+        raise HTTPException(422, "Narrow the date range to export at most 10,000 events")
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Event ID", "Timestamp UTC", "Action", "Actor ID", "Target ID"])
+    for row in rows:
+        action = "'" + row.action if row.action.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) else row.action
+        writer.writerow([row.id, utc(row.created_at).isoformat(), action, row.actor_id, row.target_id])
+    db.add(AuditLog(actor_id=admin.user.id, action="audit.downloaded"))
+    db.commit()
+    return Response(output.getvalue(), media_type="text/csv; charset=utf-8", headers={
+        "Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="smartration-audit-{start}-{end}.csv"',
+    })
 
 
 @router.get("/audit")
