@@ -81,3 +81,5 @@ To run against a local Compose stack, set FPS_E2E_BASE_URL to http://localhost:5
 ## Deployment scope
 
 The Compose stack is for development. Phase 14 will define the deployed frontend serving strategy, HTTPS termination, secrets, database migrations, backups, monitoring, and rollback procedures after the application passes integration, security, and performance checks.
+
+The [government reporting guide](docs/government-reporting.md) covers dashboard metrics, filters, and CSV and PDF exports.

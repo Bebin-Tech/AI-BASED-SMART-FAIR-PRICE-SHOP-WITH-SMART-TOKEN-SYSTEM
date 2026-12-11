@@ -283,3 +283,29 @@ a.primary, a.secondary { text-decoration: none; }
   .header-actions { width: 100%; }
   .form-panel { border-radius: .55rem; }
 }
+
+.government-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.government-dashboard .content-card { min-width: 0; }
+.government-filters, .government-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: .8rem;
+  margin-block: 1rem;
+}
+.government-filters label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; color: var(--navy); font-weight: 650; }
+.government-filters :is(input, select) {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #8a9fb2;
+  border-radius: .35rem;
+  background: #fff;
+  padding: .45rem .6rem;
+}
+.government-filters .row-actions { align-self: end; }
+.government-metrics > div { border: 1px solid var(--border); border-inline-start: 4px solid #7d9eb7; border-radius: .4rem; background: #f4f8fb; padding: .7rem .8rem; }
+.government-metrics dt { color: var(--muted); font-size: .88rem; }
+.government-metrics dd { font-size: 1.5rem; font-weight: 750; line-height: 1.3; margin-top: .3rem; }
+.government-chart { width: 100%; height: 18rem; margin-block: .75rem; }
+.government-insights { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.government-table th:first-child { min-width: 12rem; }
+.government-table small { display: block; font-weight: 500; }

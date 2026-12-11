@@ -38,3 +38,8 @@ export async function decodeQr(file) {
     image.close()
   }
 }
+
+export async function downloadBookingReport(token, path, filename) {
+  const { data } = await api.get(path, { ...config(token), responseType: 'blob' })
+  saveBlob(data, filename)
+}

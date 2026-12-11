@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
@@ -22,6 +23,8 @@ import { CommodityForecastPage, DemandForecastPage } from '../pages/inventory/De
 import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDistributionsPage } from '../pages/inventory/DistributionPages'
 import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaintPage } from '../pages/engagement/EngagementPages'
 import { rolePaths, shopRoles } from './roles'
+
+const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
 
 function MessagePage({ forbidden = false }) {
   const { session } = useAuth()
@@ -94,7 +97,10 @@ export function PortalRoutes() {
         <Route path={path} key={role} element={<RoleGuard role={role} />}>
           <Route element={<PortalLayout key={role} />}>
             <Route index element={role === 'SHOP_ADMIN' ? <ShopAdminDashboard />
-              : role === 'SHOP_STAFF' ? <ShopStaffDashboard /> : <OverviewPage />} />
+              : role === 'SHOP_STAFF' ? <ShopStaffDashboard />
+                : role === 'GOVERNMENT_ADMIN' ? (
+                  <Suspense fallback={<p role="status">{t('working')}</p>}><GovernmentDashboard /></Suspense>
+                ) : <OverviewPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             {role === 'CUSTOMER' && <Route path="complaints/new" element={<SubmitComplaintPage />} />}
             {role !== 'SHOP_STAFF' && <>

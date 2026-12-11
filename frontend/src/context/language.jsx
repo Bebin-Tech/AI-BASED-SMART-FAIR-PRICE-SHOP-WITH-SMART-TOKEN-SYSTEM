@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { messages } from '../utils/messages'
 
+import { governmentMessages } from '../utils/governmentMessages'
 import { engagementMessages } from '../utils/engagementMessages'
 
 const LanguageContext = createContext(null)
@@ -24,7 +25,7 @@ export function LanguageProvider({ children }) {
     }
   }, [language])
 
-  const t = key => engagementMessages[language][key] ?? messages[language][key]
+  const t = key => engagementMessages[language][key] ?? governmentMessages[language][key] ?? messages[language][key]
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
