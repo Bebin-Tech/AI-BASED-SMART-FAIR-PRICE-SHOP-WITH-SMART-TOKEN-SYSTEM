@@ -1,3 +1,4 @@
+import { ShopCard } from '../../components/domain/ServiceComponents'
 import { Panel } from '../../components/ui'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../context/language'
@@ -71,12 +72,7 @@ export function ShopDiscoveryPage() {
           {!resource.data.items.length && <p role="status">{t('noShopsFound')}</p>}
           <div className="shop-grid">
             {resource.data.items.map(shop => (
-              <article className="shop-card" key={shop.id}>
-                <h2>{shop.name}</h2>
-                <Location shop={shop} />
-                <p><span className="muted">{t('shopCode')}</span> {shop.code}</p>
-                <Link className="action-link" to={`${shop.id}${search}`}>{t('shopDetails')} <span className="sr-only">{shop.name}</span></Link>
-              </article>
+              <ShopCard key={shop.id} shop={shop} search={search} />
             ))}
           </div>
           {(page > 1 || resource.data.has_more) && (
@@ -110,7 +106,7 @@ export function ShopDetailsPage() {
             <div><dt>{t('address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
             <div><dt>{t('workingHours')}</dt><dd>{shop.working_hours || t('notListed')}</dd></div>
           </dl>
-          <Link className="primary action-link" to="book">{t('bookSlot')}</Link>
+          <Link className="accent action-link" to="book">{t('bookSlot')}</Link>
         </>
       )}
       <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>

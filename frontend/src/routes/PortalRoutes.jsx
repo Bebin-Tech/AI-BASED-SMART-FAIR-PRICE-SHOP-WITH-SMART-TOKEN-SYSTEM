@@ -1,3 +1,4 @@
+import { PublicQueueDisplay } from '../pages/queue/PublicQueueDisplay'
 import { lazy, Suspense } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
@@ -24,6 +25,7 @@ import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDis
 import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaintPage } from '../pages/engagement/EngagementPages'
 import { rolePaths, shopRoles } from './roles'
 
+const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
 
 function MessagePage({ forbidden = false }) {
@@ -65,6 +67,11 @@ function Entry() {
 export function PortalRoutes() {
   const { status, retry } = useAuth()
   const { t } = useLanguage()
+
+  const { pathname } = useLocation()
+  if (DesignSystem && pathname === '/design-system') {
+    return <Suspense fallback={<p role="status">{t('working')}</p>}><DesignSystem /></Suspense>
+  }
 
   if (status !== 'ready') {
     return (
@@ -111,6 +118,7 @@ export function PortalRoutes() {
             {shopRoles.includes(role) && <Route path="shops" element={<ShopsPage />} />}
             {shopRoles.includes(role) && <Route path="verify-token" element={<VerifyTokenPage />} />}
             {shopRoles.includes(role) && <Route path="queue" element={<StaffQueuePage />} />}
+            {shopRoles.includes(role) && <Route path="queue-display" element={<PublicQueueDisplay />} />}
             {shopRoles.includes(role) && (
               <>
                 <Route path="customers" element={<ShopCustomersPage />} />

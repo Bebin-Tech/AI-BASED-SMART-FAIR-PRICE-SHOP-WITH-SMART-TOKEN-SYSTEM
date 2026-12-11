@@ -1,3 +1,4 @@
+import { StatCard } from '../../components/domain/ServiceComponents'
 import { Panel } from '../../components/ui'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/language'
@@ -25,7 +26,7 @@ function Summary({ resource, administrator }) {
           <p>{summary.shop.code}</p>
         </div>
         <dl className="shop-metrics">
-          {metrics.map(([label, key]) => <div key={key}><dt>{t(label)}</dt><dd>{summary[key]}</dd></div>)}
+          {metrics.map(([label, key]) => <StatCard key={key} label={t(label)} value={summary[key]} />)}
         </dl>
       </>}
     </div>

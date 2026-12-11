@@ -1,4 +1,5 @@
-import { Button, Panel } from '../../components/ui'
+import { DataTable, StockLevelBar } from '../../components/domain/ServiceComponents'
+import { Button, ConfirmDialog, Panel } from '../../components/ui'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -100,12 +101,18 @@ function MovementForm({ shopId, choices, refresh }) {
   const action = useInventoryAction()
   const request = useRef(null)
   const [kind, setKind] = useState('INCOMING')
+  const [review, setReview] = useState(null)
 
   async function submit(event) {
     event.preventDefault()
     const node = event.currentTarget
     const form = new FormData(node)
     const body = { commodity_id: form.get('commodity_id'), kind, quantity_delta: form.get('delta'), reason: form.get('reason') }
+    if (kind === 'ADJUSTMENT') setReview({ node, body })
+    else await record(node, body)
+  }
+
+  async function record(node, body) {
     const signature = JSON.stringify(body)
     if (request.current?.signature !== signature) request.current = { signature, id: crypto.randomUUID() }
     if (await action.submit(`/shops/${shopId}/stock-transactions`, { ...body, request_id: request.current.id })) {
@@ -114,6 +121,7 @@ function MovementForm({ shopId, choices, refresh }) {
       setKind('INCOMING')
       refresh()
     }
+    setReview(null)
   }
 
   return (
@@ -130,7 +138,10 @@ function MovementForm({ shopId, choices, refresh }) {
       <label htmlFor="stock-reason">{t('stockReason')}</label>
       <input id="stock-reason" name="reason" maxLength={240} required />
       <InventoryFeedback action={action} />
-      <Button disabled={action.pending || !choices.length}>{t('recordStock')}</Button>
+      <Button loading={action.pending} disabled={!choices.length}>{t('recordStock')}</Button>
+      <ConfirmDialog open={Boolean(review)} onOpenChange={open => { if (!open && !action.pending) setReview(null) }}
+        title={t('confirmStock')} description={review && `${t('confirmStockDetail')} ${review.body.quantity_delta} · ${review.body.reason}`}
+        confirmLabel={t('confirmStock')} pending={action.pending} onConfirm={() => record(review.node, review.body)} />
     </form>
   )
 }
@@ -163,19 +174,17 @@ function ShopInventory({ shopId }) {
       <LoadState resource={stocks} />
       {!!stocks.data && !stocks.data.items.length && <p>{t('emptyInventory')}</p>}
       {!!stocks.data?.items.length && (
-        <div className="record-table" role="region" tabIndex={0} aria-label={t('inventory')}>
-          <table><thead><tr><th scope="col">{t('commodity')}</th><th scope="col">{t('onHand')}</th>
+        <DataTable label={t('inventory')} dense><thead><tr><th scope="col">{t('commodity')}</th><th scope="col">{t('onHand')}</th>
             <th scope="col">{t('stockThreshold')}</th><th scope="col">{t('stockStatus')}</th></tr></thead>
             <tbody>{stocks.data.items.map(({ commodity, on_hand, low_stock_level, low_stock }) => (
               <tr key={commodity.id}>
                 <th scope="row">{commodityName(commodity, language)}</th>
                 <td>{quantityText(on_hand, commodity.unit, language, t)}</td>
                 <td>{quantityText(low_stock_level, commodity.unit, language, t)}</td>
-                <td>{t(low_stock ? 'lowStock' : 'inStock')}</td>
+                <td><StockLevelBar onHand={on_hand} threshold={low_stock_level} low={low_stock} /></td>
               </tr>
             ))}</tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {stocks.data && <InventoryPager page={page} setPage={setPage} more={stocks.data.has_more} />}
       <h2 className="section-top">{t('stockHistory')}</h2>
@@ -196,8 +205,7 @@ function ShopInventory({ shopId }) {
       <LoadState resource={history} />
       {history.data && !history.data.items.length && <p>{t('emptyStockHistory')}</p>}
       {!!history.data?.items.length && (
-        <div className="record-table" role="region" tabIndex={0} aria-label={t('stockHistory')}>
-          <table><thead><tr><th scope="col">{t('commodity')}</th><th scope="col">{t('stockMovementType')}</th>
+        <DataTable label={t('stockHistory')} dense><thead><tr><th scope="col">{t('commodity')}</th><th scope="col">{t('stockMovementType')}</th>
             <th scope="col">{t('quantityChange')}</th><th scope="col">{t('balance')}</th>
             <th scope="col">{t('stockReason')}</th><th scope="col">{t('recordedAt')}</th></tr></thead>
             <tbody>{history.data.items.map(row => <tr key={row.id}>
@@ -208,8 +216,7 @@ function ShopInventory({ shopId }) {
               <td>{row.reason || t('DISTRIBUTION')}</td>
               <td>{operationDate(row.created_at, language)}</td>
             </tr>)}</tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {history.data && <InventoryPager page={historyPage} setPage={setHistoryPage} more={history.data.has_more} />}
     </>

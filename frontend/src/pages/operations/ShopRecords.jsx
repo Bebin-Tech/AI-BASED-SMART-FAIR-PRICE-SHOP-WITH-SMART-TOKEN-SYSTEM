@@ -1,3 +1,5 @@
+import { DataTable } from '../../components/domain/ServiceComponents'
+import { StatusBadge } from '../../components/ui'
 import { Button } from '../../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -52,8 +54,7 @@ function CustomerDirectory({ shopId }) {
       <LoadState resource={resource} />
       {resource.data && !resource.data.items.length && <p role="status">{t('noShopCustomers')}</p>}
       {resource.data?.items.length > 0 && (
-        <div className="record-table" role="region" tabIndex={0} aria-label={t('shopCustomers')}>
-          <table>
+        <DataTable label={t('shopCustomers')} dense>
             <thead><tr>
               <th scope="col">{t('customer')}</th><th scope="col">{t('rationCard')}</th>
               <th scope="col">{t('lastBooking')}</th><th scope="col">{t('bookingTotal')}</th>
@@ -80,8 +81,7 @@ function CustomerDirectory({ shopId }) {
                 {t('manageEntitlements')}
               </Link></td>}
             </tr>)}</tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {resource.data && <Pagination page={page} setPage={setPage} more={resource.data.has_more} />}
     </>
@@ -122,8 +122,7 @@ function ShopBookingList({ shopId }) {
       {date && <LoadState resource={resource} />}
       {date && resource.data && !resource.data.items.length && <p role="status">{t('noShopBookings')}</p>}
       {date && resource.data?.items.length > 0 && (
-        <div className="record-table" role="region" tabIndex={0} aria-label={t('shopBookings')}>
-          <table>
+        <DataTable label={t('shopBookings')} dense>
             <thead><tr>
               <th scope="col">{t('tokenNumber')}</th><th scope="col">{t('customer')}</th>
               <th scope="col">{t('rationCard')}</th><th scope="col">{t('collectionSlot')}</th>
@@ -134,10 +133,9 @@ function ShopBookingList({ shopId }) {
               <td>{row.customer_name || t('customer')}</td>
               <td>{row.masked_card}</td>
               <td>{formatSlot(row, language)}</td>
-              <td>{t(row.status)}</td>
+              <td><StatusBadge status={row.status} /></td>
             </tr>)}</tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {date && resource.data && <Pagination page={page} setPage={setPage} more={resource.data.has_more} />}
     </>

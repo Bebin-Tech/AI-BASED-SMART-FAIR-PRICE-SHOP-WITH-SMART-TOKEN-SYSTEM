@@ -1,3 +1,4 @@
+import { ComplaintStatus, ComplaintTimeline, RecordTime } from '../../components/domain/ServiceRecords'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, ButtonLink, EmptyState, PageHeader, Panel, StatusBadge } from '../../components/ui'
@@ -34,14 +35,6 @@ function useWrite() {
 function ResultError({ error }) {
   const { t } = useLanguage()
   return error && <p className="error" role="alert">{t(error)}</p>
-}
-
-function RecordTime({ value }) {
-  const { language } = useLanguage()
-  const date = new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(value) ? value : value + 'Z')
-  return <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat(language === 'ta' ? 'ta-IN' : 'en-IN', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
-  }).format(date)}</time>
 }
 
 function Pager({ page, change, more }) {
@@ -91,13 +84,6 @@ export function NotificationsPage() {
     </li>)}</ul>
     <Pager {...{ page, change }} more={inbox.data?.has_more} />
   </Panel>
-}
-
-function ComplaintStatus({ value }) {
-  const { t } = useLanguage()
-  return <StatusBadge tone={value === 'RESOLVED' ? 'success' : value === 'OPEN' ? 'attention' : 'neutral'}>
-    {t(`complaint_${value}`)}
-  </StatusBadge>
 }
 
 export function ComplaintsPage({ admin = false }) {
@@ -168,14 +154,15 @@ export function SubmitComplaintPage() {
 function ReplyForm({ path, status, refresh }) {
   const { t } = useLanguage()
   const action = useWrite()
+  const [nextStatus, setNextStatus] = useState(status)
   function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
-    action.run(`${path}/responses`, Object.fromEntries(new FormData(form)), () => { form.reset(); refresh() })
+    action.run(`${path}/responses`, { status: nextStatus, message: new FormData(form).get('message') }, () => { form.reset(); refresh() })
   }
   return <form className="auth-form customer-form service-form" onSubmit={submit}>
     <label htmlFor="response-status">{t('complaintStatus')}</label>
-    <select id="response-status" name="status" defaultValue={status}>
+    <select id="response-status" name="status" value={nextStatus} onChange={event => setNextStatus(event.target.value)}>
       {transitions[status].map(key => <option key={key} value={key}>{t(`complaint_${key}`)}</option>)}
     </select>
     <label htmlFor="response-message">{t('complaintResponse')}</label>
@@ -197,12 +184,7 @@ export function ComplaintDetailPage({ admin = false }) {
     {item && <>
       <div className="record-meta"><ComplaintStatus value={item.status} />{item.shop_name} · {t(`category_${item.category}`)} <RecordTime value={item.created_at} /></div>
       <p className="record-message">{item.description}</p>
-      <h2 className="section-top">{t('complaintResponses')}</h2>
-      {!item.responses.length && <EmptyState>{t('noComplaintResponses')}</EmptyState>}
-      <ol className="service-records">{item.responses.map(reply => <li key={reply.id}>
-        <div><div className="record-meta"><ComplaintStatus value={reply.status} /><RecordTime value={reply.created_at} /></div>
-          <p className="record-message">{reply.message}</p></div>
-      </li>)}</ol>
+      <ComplaintTimeline responses={item.responses} />
       {admin && transitions[item.status].length > 0 && <ReplyForm key={item.status} path={path} status={item.status} refresh={resource.retry} />}
     </>}
   </Panel>

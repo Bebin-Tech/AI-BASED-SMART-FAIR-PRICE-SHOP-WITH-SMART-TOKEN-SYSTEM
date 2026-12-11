@@ -1,4 +1,5 @@
-import { Button, Panel } from '../../components/ui'
+import { DigitalReceipt } from '../../components/domain/ServiceRecords'
+import { Button, ConfirmDialog, Panel } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -18,9 +19,10 @@ export function RecordDistributionPage() {
   const endpoint = `/shops/${encodeURIComponent(shopId)}/queue/${encodeURIComponent(entryId)}/distribution`
   const draft = useResourceQuery(endpoint, readBooking)
   const action = useInventoryAction()
+  const [review, setReview] = useState(null)
   const root = rolePaths[session.account.role]
 
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const items = draft.data.items.map(item => ({
@@ -34,8 +36,13 @@ export function RecordDistributionPage() {
       }
       return
     }
-    const result = await action.submit(endpoint, { items })
+    setReview(items)
+  }
+
+  async function confirmDistribution() {
+    const result = await action.submit(endpoint, { items: review })
     if (result) navigate(`${root}/distributions/${result.id}`, { replace: true })
+    else setReview(null)
   }
 
   return (
@@ -62,10 +69,17 @@ export function RecordDistributionPage() {
             </div>
           ))}
           <InventoryFeedback action={action} />
-          <Button disabled={action.pending || !draft.data.items.some(item => Number(item.eligible_quantity) > 0)}>
+          <Button loading={action.pending} disabled={!draft.data.items.some(item => Number(item.eligible_quantity) > 0)}>
             {t(action.pending ? 'working' : 'recordDistribution')}
           </Button>
         </form>
+        <ConfirmDialog open={Boolean(review)} onOpenChange={open => { if (!open && !action.pending) setReview(null) }}
+          title={t('confirmDistribution')}
+          description={review && `${t('confirmDistributionDetail')} ${review.map(selected => {
+            const item = draft.data.items.find(candidate => candidate.commodity_id === selected.commodity_id)
+            return `${commodityName(item, language)} · ${quantityText(selected.quantity, item.unit, language, t)}`
+          }).join(' · ')}`}
+          confirmLabel={t('confirmDistribution')} pending={action.pending} onConfirm={confirmDistribution} />
       </>}
     </Panel>
   )
@@ -109,7 +123,7 @@ export function CustomerDistributionsPage() {
 export function ReceiptPage() {
   const { receiptId } = useParams()
   const { session } = useAuth()
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   const resource = useResourceQuery(`/distributions/${encodeURIComponent(receiptId)}/receipt`, readBooking)
   const receipt = resource.data
   return (
@@ -117,19 +131,7 @@ export function ReceiptPage() {
       <h1>{t('receipt')}</h1>
       <LoadState resource={resource} />
       {receipt && <>
-        <dl className="account-details">
-          <div><dt>{t('receiptNumber')}</dt><dd>{receipt.receipt_number}</dd></div>
-          <div><dt>{t('assignedShop')}</dt><dd>{receipt.shop_name}</dd></div>
-          <div><dt>{t('tokenNumber')}</dt><dd>{receipt.token_number}</dd></div>
-          <div><dt>{t('recordedAt')}</dt><dd>{operationDate(receipt.created_at, language)}</dd></div>
-        </dl>
-        <h2 className="section-top">{t('distributed')}</h2>
-        <dl className="quantity-list">{receipt.items.map(item => (
-          <div key={item.commodity_id}>
-            <dt>{language === 'ta' && item.commodity_name_ta ? item.commodity_name_ta : item.commodity_name}</dt>
-            <dd>{quantityText(item.quantity, item.unit, language, t)}</dd>
-          </div>
-        ))}</dl>
+        <DigitalReceipt receipt={receipt} />
         <button type="button" className="primary action-link receipt-actions" onClick={() => window.print()}>{t('printReceipt')}</button>
       </>}
       <Link className="action-link receipt-actions" to={`${rolePaths[session.account.role]}/distributions`}>{t('distributions')}</Link>

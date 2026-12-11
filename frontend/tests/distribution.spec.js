@@ -43,6 +43,7 @@ test('live Phase 8 · inventory and allocation changes reach the ration receipt'
     await staff.getByRole('link', { name: 'Record distribution' }).click()
     await staff.getByLabel(`Distributed ${fixture.rice_name}`).fill('3.25')
     await staff.getByRole('button', { name: 'Record distribution' }).click()
+    await staff.getByRole('button', { name: 'Confirm ration distribution' }).click()
     await expect(staff.getByRole('heading', { name: 'Distribution receipt' })).toBeVisible()
     await expect(staff.getByText('3.25 kg')).toBeVisible()
 

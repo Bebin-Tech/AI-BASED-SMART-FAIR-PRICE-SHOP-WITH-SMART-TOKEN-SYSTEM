@@ -1,3 +1,6 @@
+import { ButtonLink, StatusBadge } from '../components/ui'
+import { useResourceQuery } from '../hooks/useCustomerQuery'
+import { readBooking } from '../services/bookings'
 import { Panel } from '../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -11,14 +14,25 @@ export function OverviewPage() {
   const { t } = useLanguage()
   const { account } = session
   const root = rolePaths[account.role]
+  const customer = account.role === 'CUSTOMER'
+  const bookings = useResourceQuery(customer ? '/customer/bookings?limit=20&offset=0' : null, readBooking)
+  const active = bookings.data?.items?.find(item => ['BOOKED', 'CONFIRMED', 'WAITING', 'NOW_SERVING'].includes(item.status))
   return (
     <>
       <div className="overview-hero">
         <p className="hero-label">{t('portal')}</p>
         <h1>{t(account.role)}</h1>
         <p>{t(`${account.role}_detail`)}</p>
+        {customer && <ButtonLink className="action-link" variant="accent" size="lg" to={`${root}/shops`}>{t('bookSlot')}</ButtonLink>}
       </div>
       <div className="portal-grid">
+        {customer && active && <Panel>
+          <StatusBadge status={active.status} /><h2>{active.token_number}</h2><p>{active.shop_name}</p>
+          <Link className="action-link" to={`${root}/bookings/${active.id}/queue`}>{t('viewQueue')}</Link>
+        </Panel>}
+        {customer && <Panel><h2>{t('entitlements')}</h2>
+          <Link className="action-link" to={`${root}/entitlements`}>{t('entitlements')}</Link>
+        </Panel>}
         <Panel>
           <h2>{t('account')}</h2>
           <p className="account-identifier">{account.email || account.phone || t('noEmail')}</p>

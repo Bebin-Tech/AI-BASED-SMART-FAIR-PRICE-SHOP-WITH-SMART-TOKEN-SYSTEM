@@ -8,6 +8,7 @@ const proxy = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy, strictPort: true },
+  optimizeDeps: { include: ['jsqr', 'recharts', '@firebase/app', '@firebase/auth'] },
+  server: { proxy, strictPort: true, ...(process.env.FPS_E2E_DISABLE_HMR && { hmr: false }) },
   preview: { proxy },
 })

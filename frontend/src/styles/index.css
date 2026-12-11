@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../../tailwind.config.js";
 
 :root {
   font-family: system-ui, "Nirmala UI", "Noto Sans Tamil", sans-serif;

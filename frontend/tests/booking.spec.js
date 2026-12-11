@@ -75,6 +75,7 @@ test('live Phase 5 · shop staff verify the backend-generated QR image', async (
   test.skip(!fixture, 'Requires an isolated PostgreSQL booking fixture')
   await signIn(page, fixture.staff)
   await page.getByRole('navigation', { name: 'Portal navigation' }).getByRole('link', { name: 'Verify QR token' }).click()
+  await expect(page.getByRole('heading', { name: 'Verify QR token', exact: true })).toBeVisible()
   await page.getByLabel('QR image (PNG or JPEG)').setInputFiles({
     name: 'token.png', mimeType: 'image/png', buffer: Buffer.from(fixture.qr, 'base64'),
   })

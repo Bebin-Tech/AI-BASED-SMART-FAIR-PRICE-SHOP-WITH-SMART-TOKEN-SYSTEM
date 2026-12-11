@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = process.env.FPS_E2E_BASE_URL || 'http://localhost:4173'
+const port = Number(process.env.FPS_E2E_PORT || 4173)
+const baseURL = process.env.FPS_E2E_BASE_URL || `http://localhost:${port}`
 
 export default defineConfig({
   testDir: './tests',
@@ -8,8 +9,9 @@ export default defineConfig({
   workers: 2,
   use: { baseURL, channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL || undefined },
   webServer: process.env.FPS_E2E_BASE_URL ? undefined : {
-    command: 'npm run dev -- --port 4173',
+    command: `npm run dev -- --port ${port}`,
     url: baseURL,
+    env: { FPS_E2E_DISABLE_HMR: '1' },
     reuseExistingServer: false,
   },
 })

@@ -1,3 +1,8 @@
+import { CalendarDays, ChartColumnIncreasing, ClipboardList, ClipboardPen, House, Menu, Package,
+  ScanLine, Settings, Store, UserRound, UsersRound } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { Bell, CommandPalette, MobileBottomNav, OfflineBanner, ProfileMenu } from '../components/domain/PortalNavigation'
+import { ThemeToggle } from '../context/theme'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
@@ -8,6 +13,14 @@ import { useLanguage } from '../context/language'
 import { OperatorShopProvider } from '../context/operatorShop'
 import { rolePaths, shopRoles } from '../routes/roles'
 import { readBooking } from '../services/bookings'
+
+const navIcons = {
+  portal: House, account: UserRound, notifications: Bell, complaints: ClipboardPen,
+  access: Store, shopCustomers: UsersRound, shopBookings: CalendarDays, verifyToken: ScanLine,
+  queueDisplay: ClipboardList, liveQueue: ClipboardList, inventory: Package, distributions: ClipboardList, manageSlots: CalendarDays,
+  demandForecast: ChartColumnIncreasing, status: Settings, commodityCatalog: Package, waitModel: ChartColumnIncreasing,
+  customerProfile: UserRound, rationCard: ClipboardList, findShops: Store, entitlements: Package, bookings: CalendarDays,
+}
 
 function NotificationLink({ root }) {
   const { authorized } = useAuth()
@@ -32,7 +45,7 @@ function NotificationLink({ root }) {
     }
   }, [authorized, pathname])
   return <Link className="secondary inbox-link" to={`${root}/notifications`}>
-    {t('notifications')}{count > 0 && <span className="unread-count">{count > 99 ? '99+' : count}</span>}
+    <Bell size={20} strokeWidth={1.75} aria-hidden="true" />{t('notifications')}{count > 0 && <span className="unread-count">{count > 99 ? '99+' : count}</span>}
   </Link>
 }
 
@@ -40,17 +53,20 @@ export function PortalLayout() {
   const { session, signOut } = useAuth()
   const { t } = useLanguage()
   const { pathname } = useLocation()
+  const [compact, setCompact] = useState(null)
+  const reduced = useReducedMotion()
   const [openAt, setOpenAt] = useState(null)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
   const { role } = session.account
   const root = rolePaths[role]
+  const customer = role === 'CUSTOMER'
   const services = [['', 'portal']]
   const support = [['/account', 'account'], ['/notifications', 'notifications']]
   if (role !== 'SHOP_STAFF') support.push(['/complaints', 'complaints'])
   if (shopRoles.includes(role)) services.push(
     ['/shops', 'access'], ['/customers', 'shopCustomers'], ['/bookings', 'shopBookings'],
-    ['/verify-token', 'verifyToken'], ['/queue', 'liveQueue'], ['/inventory', 'inventory'], ['/distributions', 'distributions'],
+    ['/verify-token', 'verifyToken'], ['/queue', 'liveQueue'], ['/queue-display', 'queueDisplay'], ['/inventory', 'inventory'], ['/distributions', 'distributions'],
   )
   if (role === 'SHOP_ADMIN') services.push(['/booking-slots', 'manageSlots'], ['/forecast', 'demandForecast'])
   if (role === 'GOVERNMENT_ADMIN') services.push(['/status', 'status'], ['/commodities', 'commodityCatalog'], ['/wait-model', 'waitModel'])
@@ -71,19 +87,24 @@ export function PortalLayout() {
   }
 
   return (
-    <div className="portal-shell">
+    <div className="portal-shell" data-role={role} data-compact={compact ?? 'auto'}>
       <a className="skip-link" href="#main">{t('skip')}</a>
       <header className="portal-header">
         <Link className="brand-home" to={root}><Brand /></Link>
         <div className="header-actions">
+          {!customer && role !== 'SHOP_STAFF' && <CommandPalette root={root} items={[...services, ...support]} />}
           <NotificationLink root={root} />
+          <ThemeToggle />
           <LanguageSwitch />
+          <ProfileMenu root={root} customer={customer} />
           <Button type="button" variant="secondary" disabled={pending} onClick={logout}>{t(pending ? 'signingOut' : 'signOut')}</Button>
         </div>
       </header>
       <aside className="sidebar">
         <div className="sidebar-heading">
           <p className="sidebar-role">{t(role)}</p>
+          <Button type="button" variant="secondary" className="desktop-nav-toggle" aria-label={t('sidebarToggle')}
+            aria-pressed={compact ?? undefined} onClick={() => setCompact(!(compact ?? window.matchMedia('(max-width:1024px)').matches))}><Menu size={18} strokeWidth={1.75} /></Button>
           <Button className="nav-toggle" variant="secondary" aria-expanded={openAt === pathname}
             aria-controls="service-navigation" onClick={() => setOpenAt(openAt === pathname ? null : pathname)}>{t('navigationMenu')}</Button>
         </div>
@@ -91,8 +112,13 @@ export function PortalLayout() {
           {[[services, 'serviceNavigation'], [support, 'accountNavigation']].map(([items, title]) => (
             <div className="nav-group" key={title}>
               <p>{t(title)}</p>
-              {items.map(([suffix, label]) => <NavLink key={suffix} to={root + suffix} end={!suffix}
-                onClick={() => setOpenAt(null)}>{t(label)}</NavLink>)}
+              {items.map(([suffix, label]) => {
+                const Icon = navIcons[label]
+                return <NavLink key={suffix} to={root + suffix} end={!suffix} title={t(label)}
+                  aria-label={t(label)} onClick={() => setOpenAt(null)}>
+                  <Icon size={20} strokeWidth={1.75} aria-hidden="true" /><span>{t(label)}</span>
+                </NavLink>
+              })}
             </div>
           ))}
         </nav>
@@ -100,9 +126,16 @@ export function PortalLayout() {
       <div className="portal-body">
         <main className="portal-content" id="main">
           {failed && <p className="error" role="alert">{t('signOutError')}</p>}
-          <OperatorShopProvider key={session.account.id}><Outlet /></OperatorShopProvider>
+          <OfflineBanner />
+          <OperatorShopProvider key={session.account.id}>
+            <motion.div initial={reduced ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}>
+              <Outlet />
+            </motion.div>
+          </OperatorShopProvider>
         </main>
       </div>
+      {customer && <MobileBottomNav root={root} pathname={pathname} />}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Button } from '../components/ui'
+import { Button, OTPInput } from '../components/ui'
 import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/auth'
@@ -51,7 +51,7 @@ export function PhonePage() {
         {confirm && !verifiedToken && (
           <>
             <label htmlFor="otp">{t('code')}</label>
-            <input id="otp" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
+            <OTPInput id="otp" name="code" invalid={error === 'invalidCode'} />
           </>
         )}
         {!confirm && (
@@ -61,7 +61,7 @@ export function PhonePage() {
           </>
         )}
         {error && <p className="error" role="alert">{t(error)}</p>}
-        <Button ref={requestButton} disabled={pending}>
+        <Button ref={requestButton} loading={pending}>
           {t(pending ? 'working' : confirm ? 'verifyCode' : 'sendCode')}
         </Button>
         {confirm && <button type="button" className="secondary" disabled={pending} onClick={() => {

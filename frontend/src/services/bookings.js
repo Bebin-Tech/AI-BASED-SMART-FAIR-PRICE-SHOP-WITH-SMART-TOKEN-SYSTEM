@@ -14,10 +14,15 @@ export async function writeBooking(token, path, payload, method = 'post') {
   return data
 }
 
-export async function downloadToken(token, booking) {
-  const { data } = await api.get(`/customer/bookings/${booking.id}/qr`, {
-    ...config(token), responseType: 'blob',
+export async function readTokenImage(token, id, signal) {
+  const { data } = await api.get(`/customer/bookings/${encodeURIComponent(id)}/qr`, {
+    ...config(token, signal), responseType: 'blob',
   })
+  return data
+}
+
+export async function downloadToken(token, booking) {
+  const data = await readTokenImage(token, booking.id)
   saveBlob(data, `${booking.token_number.replace(/[^a-z0-9-]/gi, '_')}.png`)
 }
 

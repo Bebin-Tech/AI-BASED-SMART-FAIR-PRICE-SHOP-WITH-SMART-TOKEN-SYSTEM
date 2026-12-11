@@ -1,3 +1,4 @@
+import { DataTable } from '../../components/domain/ServiceComponents'
 import { Button, Panel } from '../../components/ui'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -87,8 +88,7 @@ function ForecastList({ shopId }) {
       {data && <p><strong>{data.shop_name}</strong> · <Month value={data.month} /></p>}
       {data && !data.items.length && <p role="status">{t('noForecastCommodities')}</p>}
       {!!data?.items.length && (
-        <div className="record-table forecast-table" role="region" tabIndex={0} aria-label={t('demandForecast')}>
-          <table>
+        <DataTable label={t('demandForecast')} dense className="forecast-table">
             <thead><tr>
               <th scope="col">{t('commodity')}</th><th scope="col">{t('onHand')}</th>
               <th scope="col">{t('distributedThisMonth')}</th><th scope="col">{t('remainingDemand')}</th>
@@ -110,8 +110,7 @@ function ForecastList({ shopId }) {
                 </tr>
               )
             })}</tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {data && <InventoryPager page={page} setPage={next => apply(q, next)} more={data.has_more} />}
     </>
@@ -161,8 +160,7 @@ function StockUtilization({ history, unit }) {
           <Suspense fallback={<p role="status">{t('working')}</p>}>
             <StockHistoryChart history={history} unit={unit} />
           </Suspense>
-          <div className="record-table" role="region" tabIndex={0} aria-label={t('monthlyUtilization')}>
-            <table>
+          <DataTable label={t('monthlyUtilization')} dense>
               <thead><tr><th scope="col">{t('calendarMonth')}</th><th scope="col">{t('openingStock')}</th>
                 <th scope="col">{t('INCOMING')}</th><th scope="col">{t('ADJUSTMENT')}</th>
                 <th scope="col">{t('distributed')}</th><th scope="col">{t('closingStock')}</th>
@@ -174,8 +172,7 @@ function StockUtilization({ history, unit }) {
                 <td>{format(row.distributed)}</td><td>{format(row.closing)}</td>
                 <td>{row.utilization_percent !== null ? `${Number(row.utilization_percent)}%` : '—'}</td>
               </tr>)}</tbody>
-            </table>
-          </div>
+            </DataTable>
         </>
       )}
     </section>

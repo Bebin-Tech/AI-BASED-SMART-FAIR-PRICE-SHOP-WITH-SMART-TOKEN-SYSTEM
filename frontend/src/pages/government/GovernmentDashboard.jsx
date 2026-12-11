@@ -1,3 +1,5 @@
+import { ChartCard, FilterBar } from '../../components/ui/Foundations'
+import { DataTable, StatCard } from '../../components/domain/ServiceComponents'
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Button, ButtonLink, EmptyState, PageHeader, Panel } from '../../components/ui'
@@ -27,7 +29,7 @@ function ReportFilters({ directory, onApply }) {
   }
 
   const shops = directory.shops.filter(shop => !fields.district_id || shop.district_id === fields.district_id)
-  return <form className="government-filters" onSubmit={event => { event.preventDefault(); onApply(fields) }}>
+  return <FilterBar onSubmit={event => { event.preventDefault(); onApply(fields) }}>
     <label>{t('governmentStart')}<input type="date" name="start" required value={fields.start} onChange={change} /></label>
     <label>{t('governmentEnd')}<input type="date" name="end" required min={fields.start} value={fields.end} onChange={change} /></label>
     <label>{t('district')}<select name="district_id" value={fields.district_id} onChange={change}>
@@ -53,22 +55,19 @@ function ReportFilters({ directory, onApply }) {
       <Button type="submit">{t('governmentApply')}</Button>
       <Button type="button" variant="secondary" onClick={() => { setFields(initial); onApply(defaultFilters) }}>{t('governmentReset')}</Button>
     </div>
-  </form>
+  </FilterBar>
 }
 
 function Measures({ values, number }) {
   const { t } = useLanguage()
-  return <dl className="government-metrics">{values.map(([label, value]) => <div key={label}>
-    <dt>{t(label)}</dt><dd>{value === null ? '—' : number.format(value)}</dd>
-  </div>)}</dl>
+  return <dl className="government-metrics">{values.map(([label, value]) => <StatCard key={label} label={t(label)} value={value === null ? null : number.format(value)} />)}</dl>
 }
 
 function Trends({ data, locale, number }) {
   const { t } = useLanguage()
   const month = new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' })
   const history = data.map(point => ({ ...point, period: month.format(new Date(point.month)) }))
-  return <Panel>
-    <h2>{t('governmentMonthlyActivity')}</h2>
+  return <ChartCard title={t('governmentMonthlyActivity')}>
     <div className="government-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={history}>
@@ -91,7 +90,7 @@ function Trends({ data, locale, number }) {
           <td>{number.format(item.bookings)}</td><td>{number.format(item.distributions)}</td><td>{number.format(item.customers)}</td></tr>)}</tbody>
       </table></div>
     </details>
-  </Panel>
+  </ChartCard>
 }
 
 function Performance({ report, group, page, onPage, exportReport, exporting, error, number }) {
@@ -105,14 +104,14 @@ function Performance({ report, group, page, onPage, exportReport, exporting, err
     </div>
     {error && <p role="alert" className="error">{t(error)}</p>}
     {!report.items.length ? <EmptyState>{t('governmentEmpty')}</EmptyState> : <>
-      <div className="record-table"><table className="government-table" aria-label={t('governmentPerformance')}>
+      <DataTable label={t('governmentPerformance')} dense>
         <thead><tr><th scope="col">{t(group === 'district' ? 'district' : 'governmentShop')}</th>
           {rowMetrics.map(key => <th key={key} scope="col">{t(`government_${key}`)}</th>)}</tr></thead>
         <tbody>{report.items.map(row => <tr key={row.code || row.district}>
           <th scope="row">{row.name}{row.code && <small className="muted">{row.code} · {row.district}</small>}</th>
           {rowMetrics.map(key => <td key={key}>{number.format(row[key])}</td>)}
         </tr>)}</tbody>
-      </table></div>
+      </DataTable>
       <div className="pagination">
         <Button variant="secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>{t('backPage')}</Button>
         <Button variant="secondary" disabled={(page + 1) * pageSize >= report.total_rows} onClick={() => onPage(page + 1)}>{t('forwardPage')}</Button>

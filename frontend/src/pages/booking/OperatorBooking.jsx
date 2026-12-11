@@ -1,3 +1,6 @@
+import { CameraScanner } from '../../components/domain/CameraScanner'
+import { FileUpload } from '../../components/ui/FileUpload'
+import { StatusBadge } from '../../components/ui'
 import { Button } from '../../components/ui'
 import { useState } from 'react'
 import { useAuth } from '../../context/auth'
@@ -85,16 +88,19 @@ export function VerifyForm({ shopId, onVerified }) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const [verified, setVerified] = useState(null)
+  const [image, setImage] = useState(null)
+  const [signedCode, setSignedCode] = useState('')
 
   async function submit(event) {
     event.preventDefault()
-    const file = new FormData(event.currentTarget).get('qr')
+    const manual = signedCode.trim()
+    if (!manual && !image) return
     setPending(true)
     setMessage('')
     setVerified(null)
     let code
     try {
-      code = await decodeQr(file)
+      code = manual || await decodeQr(image)
     } catch {
       code = null
     }
@@ -103,6 +109,13 @@ export function VerifyForm({ shopId, onVerified }) {
       setPending(false)
       return
     }
+    await verify(code)
+  }
+
+  async function verify(code) {
+    setPending(true)
+    setMessage('')
+    setVerified(null)
     try {
       const result = await authorized(token => writeBooking(token, `/shops/${shopId}/tokens/verify`, { code }))
       setVerified(result)
@@ -116,13 +129,17 @@ export function VerifyForm({ shopId, onVerified }) {
 
   return (
     <>
+      <CameraScanner onScan={code => { if (!pending) verify(code) }} disabled={pending} />
       <form className="auth-form customer-form" aria-busy={pending} onSubmit={submit}>
-        <label htmlFor="verify-qr-file">{t('qrImage')}</label>
-        <input id="verify-qr-file" name="qr" type="file" accept="image/png,image/jpeg" required />
-        <Button disabled={pending}>{t(pending ? 'working' : 'verifyToken')}</Button>
+        <p className="muted">{t('qrOrImage')}</p>
+        <FileUpload id="verify-qr-file" name="qr" accept="image/png,image/jpeg" maxBytes={5 * 1024 * 1024} label={t('qrImage')} onFile={setImage} />
+        <label htmlFor="verify-signed-code">{t('manualQr')}</label>
+        <input id="verify-signed-code" name="signed-code" autoComplete="off" maxLength={2048}
+          value={signedCode} onChange={event => setSignedCode(event.target.value)} />
+        <Button loading={pending} disabled={!image && !signedCode.trim()}>{t(pending ? 'working' : 'verifyToken')}</Button>
       </form>
       {message && <p className="error" role="alert">{t(message)}</p>}
-      {verified && <p className="save-status" role="status">{t('verifiedToken')} <strong>{verified.token_number}</strong> · {t(verified.status)}</p>}
+      {verified && <p className="save-status" role="status">{t('verifiedToken')} <strong>{verified.token_number}</strong> <StatusBadge status={verified.status} /></p>}
     </>
   )
 }

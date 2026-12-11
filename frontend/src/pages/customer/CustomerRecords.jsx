@@ -1,4 +1,5 @@
-import { Panel } from '../../components/ui'
+import { EntitlementMeter } from '../../components/domain/ServiceComponents'
+import { ErrorState, Panel, Skeleton } from '../../components/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -8,16 +9,9 @@ import { saveCustomer } from '../../services/customer'
 
 export function LoadState({ resource }) {
   const { t } = useLanguage()
-  if (resource.status === 'loading') return <p role="status">{t('working')}</p>
+  if (resource.status === 'loading') return <Skeleton label={t('working')} />
   if (resource.status === 'missing') return <p role="status">{t('notFound')}</p>
-  if (resource.status === 'failed') {
-    return (
-      <div>
-        <p className="error" role="alert">{t('unavailable')}</p>
-        <button type="button" className="secondary action-link" onClick={resource.retry}>{t('retry')}</button>
-      </div>
-    )
-  }
+  if (resource.status === 'failed') return <ErrorState onRetry={resource.retry}>{t('unavailable')}</ErrorState>
   return null
 }
 
@@ -165,17 +159,8 @@ export function EntitlementsPage() {
           {data.items.length > 0 && (
             <div className="entitlements-grid">
               {data.items.map(item => (
-                <article className="shop-card" key={item.commodity_id}>
-                  <h2>{language === 'ta' && item.name_ta ? item.name_ta : item.name}</h2>
-                  <dl className="quantity-list">
-                    {['allocated', 'distributed', 'remaining'].map(label => (
-                      <div key={label}>
-                        <dt>{t(label)}</dt>
-                        <dd>{number.format(item[`${label}_quantity`])} {units[item.unit] ? t(units[item.unit]) : item.unit}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </article>
+                <EntitlementMeter key={item.commodity_id} item={item}
+                  format={(quantity, unit) => `${number.format(quantity)} ${units[unit] ? t(units[unit]) : unit}`} />
               ))}
             </div>
           )}

@@ -1,11 +1,13 @@
-import { Button, Panel } from '../../components/ui'
+import { TokenQr } from '../../components/domain/TokenQr'
+import { BookingStepper, SlotPicker, TokenTicket } from '../../components/domain/ServiceComponents'
+import { Button, ConfirmDialog, Panel, Pagination } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
 import { downloadToken, readBooking, writeBooking } from '../../services/bookings'
-import { collectionDate, formatSlot } from '../../utils/bookingTimes'
+import { collectionDate } from '../../utils/bookingTimes'
 import { LoadState } from '../customer/CustomerRecords'
 
 const BASE = '/customer/bookings'
@@ -33,7 +35,7 @@ export function bookingError(error) {
 
 function BookingForm({ shop, original }) {
   const { authorized } = useAuth()
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [day, setDay] = useState(collectionDate)
   const [selected, setSelected] = useState('')
@@ -63,6 +65,7 @@ function BookingForm({ shop, original }) {
       <h1>{t(original ? 'reschedule' : 'bookSlot')}</h1>
       <p className="muted">{shop.name}</p>
       {original && <p>{original.token_number}</p>}
+      <BookingStepper step={selected ? 3 : day ? 2 : 1} />
       <form className="auth-form customer-form" onSubmit={submit} aria-busy={waiting}>
         <label htmlFor="booking-day">{t('collectionDate')}</label>
         <input id="booking-day" type="date" required value={day} min={collectionDate()} max={collectionDate(30)} onChange={event => {
@@ -72,21 +75,11 @@ function BookingForm({ shop, original }) {
         }} />
         {day && <LoadState resource={resource} />}
         {day && resource.data && (
-          <fieldset className="booking-options">
-            <legend>{t('timeSlots')}</legend>
-            {resource.data.items.length === 0 && <p className="muted">{t('noSlots')}</p>}
-            {resource.data.items.map(slot => (
-              <label className="slot-choice" key={slot.id}>
-                <input type="radio" name="slot" value={slot.id} checked={selected === slot.id}
-                  disabled={slot.available === 0} onChange={() => setSelected(slot.id)} />
-                <span>{formatSlot(slot, language)} <small>{slot.available > 0 ? `${slot.available} ${t('placesAvailable')}` : t('slotUnavailable')}</small></span>
-              </label>
-            ))}
-          </fieldset>
+          <SlotPicker items={resource.data.items} selected={selected} onSelect={setSelected} />
         )}
         {error && <p className="error" role="alert">{t(error)}</p>}
         {error === 'cardRequired' && <Link className="action-link" to="/portal/customer/ration-card">{t('rationCard')}</Link>}
-        <Button disabled={!selected || waiting || resource.status !== 'ready'}>
+        <Button variant="accent" loading={waiting} disabled={!selected || resource.status !== 'ready'}>
           {t(waiting ? 'working' : original ? 'reschedule' : 'bookSlot')}
         </Button>
       </form>
@@ -122,7 +115,7 @@ export function ReschedulePage() {
 
 function BookingCard({ booking, refresh }) {
   const { authorized } = useAuth()
-  const { language, t } = useLanguage()
+  const { t } = useLanguage()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -145,25 +138,21 @@ function BookingCard({ booking, refresh }) {
   }
 
   return (
-    <article className="shop-card">
-      <h2>{booking.token_number}</h2>
-      <p>{booking.shop_name}</p>
-      <p className="muted">{formatSlot(booking, language)}</p>
-      <p><strong>{t(booking.status)}</strong></p>
+    <TokenTicket booking={booking}>
       <div className="booking-actions">
         <Link className="secondary" to={`${booking.id}/queue`}>{t('viewQueue')}</Link>
         {booking.has_qr && <Button variant="secondary" disabled={pending} onClick={() => handle('download')}>{t('downloadQr')}</Button>}
         {booking.can_manage && <>
           <Link className="secondary" to={`${booking.id}/reschedule`}>{t('reschedule')}</Link>
-          <Button variant="secondary" disabled={pending} onClick={() => setConfirm(!confirm)}>{t('cancelBooking')}</Button>
+          <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t('cancelBooking')}
+            description={t('confirmCancel')} confirmLabel={t('confirmCancelAction')} pending={pending}
+            onConfirm={() => handle('cancel')}
+            trigger={<Button variant="secondary" type="button" disabled={pending}>{t('cancelBooking')}</Button>} />
         </>}
       </div>
-      {confirm && <div>
-        <p>{t('confirmCancel')}</p>
-        <Button className="action-link" disabled={pending} onClick={() => handle('cancel')}>{t('confirmCancelAction')}</Button>
-      </div>}
+      {booking.has_qr && <div className="ticket-qr"><TokenQr id={booking.id} /></div>}
       {error && <p className="error" role="alert">{t(error)}</p>}
-    </article>
+    </TokenTicket>
   )
 }
 
@@ -179,12 +168,7 @@ export function BookingsPage() {
       {resource.data && <>
         {!resource.data.items.length && <p>{t('noBookings')}</p>}
         <div className="shop-grid">{resource.data.items.map(booking => <BookingCard key={booking.id} booking={booking} refresh={resource.retry} />)}</div>
-        {(page > 0 || resource.data.has_more) && (
-          <nav className="pagination" aria-label={t('pages')}>
-            <button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('previous')}</button>
-            <button type="button" className="secondary" disabled={!resource.data.has_more || page >= 5000} onClick={() => setPage(page + 1)}>{t('next')}</button>
-          </nav>
-        )}
+        <Pagination page={page} hasMore={resource.data.has_more && page < 5000} onChange={setPage} />
       </>}
     </Panel>
   )

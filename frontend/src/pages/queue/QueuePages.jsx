@@ -1,4 +1,5 @@
-import { Panel } from '../../components/ui'
+import { QueueTracker } from '../../components/domain/ServiceComponents'
+import { Panel, StatusBadge } from '../../components/ui'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
@@ -43,17 +44,7 @@ export function CustomerQueuePage() {
       {data && (
         <>
           <p className="muted">{data.shop_name}</p>
-          <div className="queue-customer">
-            <h2>{t('yourToken')}</h2>
-            {!data.own_token && <p>{t('notCheckedIn')}</p>}
-            {data.own_token && (
-              <>
-                <p><strong>{data.own_token.token_number}</strong> · {t(data.own_token.status)}</p>
-                {data.position !== null && <p role="status">{t('queuePosition')} <strong>{data.position}</strong></p>}
-                {data.own_token.delayed && <p>{t('delayedToken')}</p>}
-              </>
-            )}
-          </div>
+          <QueueTracker data={data} />
           {data.position !== null && <WaitEstimate key={`${id}:${data.position}`} tokenId={id} />}
           <QueueSummary data={data} />
         </>
@@ -119,7 +110,7 @@ export function StaffQueue({ shopId, showShop = true }) {
           <ol className="shops-list">
             {data.waiting.map(entry => <li className="shop-row" key={entry.id}>
               <strong>{entry.token_number}</strong>
-              <span className="muted">{t(entry.delayed ? 'delayedToken' : entry.status)}</span>
+              <StatusBadge status={entry.delayed ? undefined : entry.status}>{entry.delayed && t('delayedToken')}</StatusBadge>
             </li>)}
           </ol>
         )}
