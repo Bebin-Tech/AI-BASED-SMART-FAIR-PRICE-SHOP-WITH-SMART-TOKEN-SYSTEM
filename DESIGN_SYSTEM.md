@@ -4,7 +4,7 @@ Civic Modern is the shared visual system for the public sign-in page and the cus
 
 ## Tokens and typography
 
-The source tokens live in `frontend/src/styles/civic.css`. Tailwind exposes the same values through `frontend/tailwind.config.js`. Use deep teal for actions, marigold for the core booking action and the counter in service, and semantic colors for status. Use the semantic text and surface tokens for dark mode. The theme control cycles between system, light and dark and stores the preference in this browser.
+The source tokens live in `frontend/src/styles/civic.css`. Tailwind exposes the same values through `frontend/tailwind.config.js`. Use deep teal for actions, marigold for the core booking action and the counter in service, and semantic colors for status. The public pages and all portals use the light palette.
 
 English uses Inter and Plus Jakarta Sans. Tamil uses Noto Sans Tamil. Fonts are packaged with the frontend. Token IDs and KPI values use tabular numerals.
 

@@ -1,7 +1,6 @@
 import { Accordion, Avatar, Badge, Breadcrumbs, Checkbox, Combobox, DatePicker, Divider, Input, Radio, Select, Switch, Tabs, Textarea } from '../components/ui/Foundations'
 import { useState } from 'react'
 import { useLanguage } from '../context/language'
-import { ThemeToggle } from '../context/theme'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { AlertBanner, Button, ConfirmDialog, EmptyState, ErrorState, OTPInput, PageHeader, Panel, Skeleton, StatusBadge } from '../components/ui'
 import { BookingStepper, DataTable, EntitlementMeter, QueueTracker, SlotPicker, StatCard, TokenTicket } from '../components/domain/ServiceComponents'
@@ -17,7 +16,7 @@ export default function DesignSystem() {
   const [open, setOpen] = useState(false)
   return <main className="portal-content civic-preview">
     <Panel>
-      <PageHeader title={t('designSystem')}><div className="row-actions"><ThemeToggle /><LanguageSwitch /></div></PageHeader>
+      <PageHeader title={t('designSystem')}><LanguageSwitch /></PageHeader>
       <p>{t('designPreviewNote')}</p>
       <div className="row-actions">{['primary', 'accent', 'secondary', 'ghost', 'danger'].map((variant, index) =>
         <Button key={variant} variant={variant} size={['sm', 'md', 'lg', 'xl', 'md'][index]}>{t('save')}</Button>)}

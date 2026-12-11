@@ -3,20 +3,20 @@ import { expect, test } from '@playwright/test'
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
-test('sign-in and the Civic Modern preview pass axe in light and dark modes', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+test('sign-in and the Civic Modern preview use the light theme and pass axe', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('fps-theme', 'dark'))
   await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401 }))
   await page.goto('/sign-in')
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(page.getByRole('button', { name: /use .* theme/i })).toHaveCount(0)
   expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
   await page.goto('/design-system')
   await expect(page.getByRole('heading', { name: 'Civic Modern components' })).toBeVisible()
-  await page.getByRole('button', { name: 'Use light theme' }).click()
-  await page.getByRole('button', { name: 'Use dark theme' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(page.getByRole('button', { name: /use .* theme/i })).toHaveCount(0)
   expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
-  await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
 test('customer navigation and account fit 360px in Tamil and pass axe', async ({ page }) => {
@@ -39,7 +39,8 @@ test('customer navigation and account fit 360px in Tamil and pass axe', async ({
   expect(result.violations).toEqual([])
 })
 
-test('sidebar switches controls by viewport and overlays mobile content', async ({ page }) => {
+test('desktop sidebar stays pinned while the header scrolls and mobile navigation overlays content', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.route('**/api/v1/**', route => {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/auth/refresh')) return route.fulfill({ json: { access_token: 'sidebar-test' } })
@@ -53,23 +54,25 @@ test('sidebar switches controls by viewport and overlays mobile content', async 
   const mobile = page.getByRole('button', { name: 'Service menu' })
   const desktop = page.getByRole('button', { name: 'Collapse or expand navigation' })
   const nav = page.getByRole('navigation', { name: 'Portal navigation' })
+  const header = page.getByRole('banner')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(header.getByRole('button', { name: /use .* theme/i })).toHaveCount(0)
   await expect(mobile).toBeHidden()
   await desktop.click()
   await expect(desktop).toHaveAttribute('aria-pressed', 'true')
   await expect(nav.getByRole('link', { name: 'Your account' })).toBeVisible()
 
   const main = page.getByRole('main')
-  const content = main.locator('..')
   const sidebar = page.locator('aside.sidebar')
   const pinned = await sidebar.boundingBox()
   await main.evaluate(element => { element.style.minHeight = '200vh' })
-  await content.hover()
+  await main.hover({ position: { x: 20, y: 20 } })
   await page.mouse.wheel(0, 3000)
-  await expect.poll(() => content.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  await expect.poll(() => header.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0)
   expect(await sidebar.boundingBox()).toEqual(pinned)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await nav.getByRole('link', { name: 'Portal overview' }).click()
-  await expect.poll(() => content.evaluate(element => element.scrollTop)).toBe(0)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await main.evaluate(element => { element.style.minHeight = '' })
 
   await page.setViewportSize({ width: 360, height: 750 })
@@ -82,7 +85,7 @@ test('sidebar switches controls by viewport and overlays mobile content', async 
   await expect(mobile).toBeFocused()
   await expect(nav).toBeHidden()
   await mobile.click()
-  await nav.getByRole('link', { name: 'Portal overview' }).click()
+  await nav.getByRole('link', { name: 'Your account' }).click()
   await expect(nav).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })

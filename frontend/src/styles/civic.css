@@ -28,34 +28,6 @@
   --shadow-sm: 0 1px 2px rgba(11,18,32,.06);
   --shadow-md: 0 4px 16px rgba(11,18,32,.08);
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-primary-900: #092e2a;
-  --color-primary-700: #2dd4bf;
-  --color-primary-500: #2dd4bf;
-  --color-primary-100: #144e47;
-  --color-primary-50: #163633;
-  --color-accent-600: #fbbf24;
-  --color-accent-400: #fbbf24;
-  --color-accent-100: #49390f;
-  --color-ink: #f5f7fa;
-  --color-text: #e5e7eb;
-  --color-muted: #b6c4c7;
-  --color-border: #34464b;
-  --color-surface: #111c1f;
-  --color-canvas: #0b1416;
-  --color-sidebar: #0b2a2f;
-  --color-success: #86efac;
-  --color-warning: #fcd34d;
-  --color-danger: #fca5a5;
-  --color-info: #c7d2fe;
-  --success-bg: #173a2a;
-  --warning-bg: #49390f;
-  --danger-bg: #4c2528;
-  --info-bg: #2f3057;
-  --on-primary: #082720;
-  --control-border: #829699;
-}
 :root {
   --navy: var(--color-ink);
   --blue: var(--color-primary-700);
@@ -297,16 +269,18 @@ html[lang="ta"] :is(body,h1,h2) { font-family: "Noto Sans Tamil Variable", "Nirm
 .sidebar nav a:focus-visible, .sidebar-heading button:focus-visible { outline-offset: -2px; }
 @media screen and (min-width: 769px) {
   .sidebar .nav-toggle { display: none; }
-  .portal-shell {
-    height: 100dvh;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
+  .portal-shell > .portal-header { grid-area: 1 / 2; flex-wrap: wrap; }
   .portal-shell > .sidebar {
+    grid-area: 1 / 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
   }
-  .portal-shell > .portal-body { overflow-y: auto; }
+  .portal-shell > .portal-body { grid-area: 2 / 2; }
 }
 @media (max-width: 768px) {
   .sidebar .desktop-nav-toggle { display: none; }

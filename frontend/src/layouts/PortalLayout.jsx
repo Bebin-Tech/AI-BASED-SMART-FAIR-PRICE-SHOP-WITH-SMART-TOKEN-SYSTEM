@@ -2,7 +2,6 @@ import { CalendarDays, ChartColumnIncreasing, ClipboardList, ClipboardPen, House
   ScanLine, Settings, Store, UserRound, UsersRound } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Bell, CommandPalette, MobileBottomNav, OfflineBanner, ProfileMenu } from '../components/domain/PortalNavigation'
-import { ThemeToggle } from '../context/theme'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
@@ -57,11 +56,10 @@ export function PortalLayout() {
   const reduced = useReducedMotion()
   const [openAt, setOpenAt] = useState(null)
   const sidebar = useRef(null)
-  const content = useRef(null)
   const menuButton = useRef(null)
   const menuOpen = openAt === pathname
   useLayoutEffect(() => {
-    content.current?.scrollTo({ top: 0 })
+    if (window.matchMedia('(min-width: 769px)').matches) window.scrollTo({ top: 0 })
   }, [pathname])
   useEffect(() => {
     if (!menuOpen) return
@@ -117,7 +115,6 @@ export function PortalLayout() {
         <div className="header-actions">
           {!customer && role !== 'SHOP_STAFF' && <CommandPalette root={root} items={[...services, ...support]} />}
           <NotificationLink root={root} />
-          <ThemeToggle />
           <LanguageSwitch />
           <ProfileMenu root={root} customer={customer} />
           <Button type="button" variant="secondary" disabled={pending} onClick={logout}>{t(pending ? 'signingOut' : 'signOut')}</Button>
@@ -148,7 +145,7 @@ export function PortalLayout() {
           ))}
         </nav>
       </aside>
-      <div className="portal-body" ref={content}>
+      <div className="portal-body">
         <main className="portal-content" id="main" tabIndex={-1}>
           {failed && <p className="error" role="alert">{t('signOutError')}</p>}
           <OfflineBanner />
