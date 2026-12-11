@@ -28,6 +28,10 @@ export function SlotPicker({ items, selected, onSelect }) {
         <span>{formatSlot(slot, language)}<small>
           {slot.available === 0 ? t('slotUnavailable') : `${slot.available} ${t('placesAvailable')}`}
           {slot.available > 0 && slot.available <= 2 && <StatusBadge tone="attention">{t('slotFilling')}</StatusBadge>}
+          {slot.estimated_wait_minutes != null && <span className="block">
+            {t('historicalSlotWait')} {slot.estimated_wait_minutes} {t('minutes')}
+          </span>}
+          {slot.recommended && <StatusBadge tone="success">{t('recommendedSlot')}</StatusBadge>}
         </small></span>
       </label>)}
     </div>

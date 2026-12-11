@@ -127,6 +127,7 @@ function CommodityProjection({ row }) {
       ['estimatedMonthlyDemand', projection.monthly_demand], ['remainingDemand', projection.expected_remaining],
       ['projectedShortage', projection.shortage_quantity], ['recommendedReplenishment', projection.recommended_replenishment],
       ['estimatedNextMonthDemand', projection.next_month_demand],
+      ['nextMonthShortageWithoutDeliveries', projection.next_month_shortage_without_deliveries],
     ] : []),
   ]
   return (
@@ -134,7 +135,9 @@ function CommodityProjection({ row }) {
       <ForecastLabel row={row} />
       {row.low_stock && <p className="forecast-state forecast-shortage">{t('lowStock')}</p>}
       <dl className="forecast-metrics">
-        {metrics.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{format(value)}</dd></div>)}
+        {metrics.filter(([, value]) => value != null).map(([label, value]) => (
+          <div key={label}><dt>{t(label)}</dt><dd>{format(value)}</dd></div>
+        ))}
       </dl>
       {!projection ? <p className="muted">{t('forecastHistoryRequirement')}</p> : (
         <p className="muted">

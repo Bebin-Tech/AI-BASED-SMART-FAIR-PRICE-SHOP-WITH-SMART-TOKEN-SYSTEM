@@ -48,6 +48,9 @@ def stock_estimate(stock: Inventory, commodity: Commodity, history: dict[date, D
             **asdict(projection), expected_remaining=remaining,
             shortage_quantity=max(ZERO, remaining - stock.on_hand),
             recommended_replenishment=max(ZERO, remaining + stock.low_stock_level - stock.on_hand),
+            next_month_shortage_without_deliveries=max(
+                ZERO, projection.next_month_demand - max(ZERO, stock.on_hand - remaining),
+            ),
         )
     return DemandStock(
         commodity=CommodityView.model_validate(commodity), on_hand=stock.on_hand, low_stock_level=stock.low_stock_level,

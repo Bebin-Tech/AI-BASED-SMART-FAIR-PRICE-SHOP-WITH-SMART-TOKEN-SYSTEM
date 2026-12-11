@@ -18,6 +18,7 @@ class DemandEstimate(BaseModel):
     expected_remaining: Decimal
     shortage_quantity: Decimal
     recommended_replenishment: Decimal
+    next_month_shortage_without_deliveries: Decimal
 
 
 class DemandStock(BaseModel):

@@ -17,6 +17,7 @@ from app.schemas.booking import (
     BookingInput, BookingPage, BookingView, DailyLimit, QRInput, SlotDay, SlotInput, SlotView, VerifiedToken,
 )
 from app.services import bookings, queues
+from app.services.slot_recommendations import recommend_slots
 from app.services.token_qr import qr_key, qr_png, token_id_from_qr
 
 router = APIRouter(prefix="/api/v1", tags=["token booking"])
@@ -64,7 +65,7 @@ def slot_day(db: DB, shop: Shop, day: date, now: datetime) -> SlotDay:
 def customer_slots(shop_id: UUID, customer: Customer, db: DB, day: DayFilter = None) -> SlotDay:
     now = bookings.now_utc()
     shop = bookings.shop_for_booking(db, shop_id)
-    return slot_day(db, shop, day or bookings.service_today(now), now)
+    return recommend_slots(db, shop.id, slot_day(db, shop, day or bookings.service_today(now), now), now)
 
 
 @router.get("/shops/{shop_id}/booking-slots")

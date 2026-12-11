@@ -120,6 +120,7 @@ def test_forecast_uses_actual_history_remaining_demand_and_buffer(fixture):
     assert rice["forecast"]["monthly_demand"] == "30.000"
     assert rice["forecast"]["expected_remaining"] == "18.000"
     assert rice["forecast"]["next_month_demand"] == "30.000"
+    assert rice["forecast"]["next_month_shortage_without_deliveries"] == "30.000"
     assert rice["forecast"]["shortage_quantity"] == "8.000"
     assert rice["forecast"]["recommended_replenishment"] == "13.000"
     dal = client.get(f"{url}/{dal_id}", headers=admin).json()["item"]

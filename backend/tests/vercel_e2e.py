@@ -99,8 +99,9 @@ def main():
     args = sys.argv[1:]
     recheck = "--recheck" in args
     flow = "--flow" in args
-    if recheck and flow:
-        raise SystemExit("Choose either --recheck or --flow")
+    predictions = "--predictions" in args
+    if sum((recheck, flow, predictions)) > 1:
+        raise SystemExit("Choose one of --recheck, --flow or --predictions")
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_UNPOOLED"]
     engine = build_engine(load_settings().database_url)
     run = token_hex(6)
@@ -121,6 +122,8 @@ def main():
                               ("ENGAGEMENT", engagement), ("GOVERNMENT", government)):
             if flow and label != "DISTRIBUTION":
                 continue
+            if predictions and label not in {"FORECAST", "BOOKING"}:
+                continue
             if recheck and label not in {"OPERATIONS", "QUEUE", "GOVERNMENT"}:
                 continue
             fixture_run = token_hex(6) if label == "WAIT" else run
@@ -137,7 +140,7 @@ def main():
                 if module is booking:
                     kwargs["register_customers"] = False
                 fixtures[label] = captured_fixture(module, engine, fixture_run, **kwargs)
-        if not flow:
+        if not flow and not predictions:
             cleanup.append((with_session, (clean_profile_fixture, engine, run)))
             fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
             env["FPS_E2E_LIVE_CREDENTIALS"] = json.dumps({
@@ -151,7 +154,9 @@ def main():
         pattern = r"\blive (?:API|Phase (?:6|7)\b)" if recheck else r"\blive (?:API|Phase|government)"
         if flow:
             pattern = r"\blive Phase 14\b"
-        additional = [argument for argument in args if argument not in {"--recheck", "--flow"}]
+        if predictions:
+            pattern = r"\blive Phase (?:5|10)\b"
+        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions"}]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
              "--timeout=65000", "--workers=1" if recheck or flow else "--workers=2", *additional],

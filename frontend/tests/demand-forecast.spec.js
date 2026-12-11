@@ -54,6 +54,7 @@ test('live Phase 10 · shop admin reviews shortage, chart and CSV using recorded
   expect((await download).suggestedFilename()).toMatch(/^stock-forecast-.*\.csv$/)
   await row.getByRole('link', { name: 'Forecast rice' }).click()
   await expect(page.getByText('Estimated demand next month', { exact: true })).toBeVisible()
+  await expect(page.getByText('Next month’s shortage without new deliveries', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Monthly stock utilization' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Monthly stock utilization' }).getByText('22 kg')).toBeVisible()
   await expect(page.locator('.stock-history-chart svg').first()).toBeVisible()

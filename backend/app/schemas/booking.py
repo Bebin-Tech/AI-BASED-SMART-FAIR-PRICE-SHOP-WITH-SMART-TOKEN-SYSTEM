@@ -38,6 +38,8 @@ class SlotView(BaseModel):
     ends_at: datetime
     capacity: int
     available: int
+    estimated_wait_minutes: int | None = None
+    recommended: bool = False
 
 
 class SlotDay(BaseModel):

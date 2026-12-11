@@ -21,9 +21,9 @@ from app.models.booking import BookingSlot, TokenBooking, TokenStatus
 from app.models.customer import RationCard
 from app.models.engagement import Notification
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
-from app.models.queue import QueueRecord
+from app.models.queue import QueueRecord, QueueStatus
 from app.models.prediction import WaitObservation
-from app.services.bookings import service_today
+from app.services.bookings import SHOP_TIME, service_today
 
 
 BASE = "http://127.0.0.1:8000/api/v1"
@@ -119,6 +119,22 @@ def prepare(engine, run, *, register_customers=True):
         booking = TokenBooking(customer_id=customer.id, ration_card_id=card.id, shop_id=shop.id, slot_id=slot.id,
                                service_date=slot.service_date, daily_number=1, status=TokenStatus.BOOKED)
         db.add(booking)
+        for days_ago in range(1, 11):
+            past = service_today(now) - timedelta(days=days_ago)
+            for number, (hour, wait) in enumerate(((11, 14), (12, 4)), 1):
+                start = datetime.combine(past, datetime.min.time(), SHOP_TIME) + timedelta(hours=hour)
+                history_slot = BookingSlot(shop_id=shop.id, service_date=past, starts_at=start,
+                                           ends_at=start + timedelta(hours=1), capacity=10)
+                db.add(history_slot)
+                db.flush()
+                completed = TokenBooking(shop_id=shop.id, customer_id=customer.id, ration_card_id=card.id,
+                                         slot_id=history_slot.id, service_date=past, daily_number=number,
+                                         status=TokenStatus.COMPLETED)
+                db.add(completed)
+                db.flush()
+                db.add(QueueRecord(shop_id=shop.id, booking_id=completed.id, service_date=past,
+                                   checked_in_at=start, called_at=start + timedelta(minutes=wait),
+                                   status=QueueStatus.COMPLETED))
         db.commit()
     image = call(f"/customer/bookings/{booking.id}/qr", token=tokens["qr"])[1]
     assert image.startswith(b"\x89PNG\r\n\x1a\n")
