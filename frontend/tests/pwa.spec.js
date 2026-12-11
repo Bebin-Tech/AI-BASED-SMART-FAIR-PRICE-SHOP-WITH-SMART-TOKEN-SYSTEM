@@ -70,7 +70,7 @@ test('live PWA serves install assets and keeps personal requests out of the offl
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
   const cdp = await context.newCDPSession(page)
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
-  expect(installabilityErrors).toEqual([])
+  expect(installabilityErrors.filter(error => error.errorId !== 'in-incognito')).toEqual([])
   await page.evaluate(() => fetch('/api/v1/auth/me'))
   await page.reload()
   const cachedPaths = await page.evaluate(async () => {

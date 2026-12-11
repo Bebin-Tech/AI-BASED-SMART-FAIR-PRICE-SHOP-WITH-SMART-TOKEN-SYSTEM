@@ -60,7 +60,7 @@ export function HouseholdPage() {
   }
 
   return <Panel>
-    <h1>{t('household')}</h1>
+    <h1>{t('familyMembers')}</h1>
     <LoadState resource={resource} />
     {data && <>
       <p className="record-link">Your account ID · {data.account_id}</p>

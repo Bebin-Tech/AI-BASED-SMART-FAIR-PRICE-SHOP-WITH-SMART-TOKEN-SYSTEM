@@ -18,7 +18,7 @@ const navIcons = {
   audit: ClipboardList,
   intelligence: ChartColumnIncreasing,
   rationAssistant: ClipboardList,
-  household: UsersRound,
+  familyMembers: UsersRound,
   portal: House, account: UserRound, notifications: Bell, complaints: ClipboardPen,
   access: Store, shopCustomers: UsersRound, shopBookings: CalendarDays, verifyToken: ScanLine,
   queueDisplay: ClipboardList, liveQueue: ClipboardList, inventory: Package, distributions: ClipboardList, manageSlots: CalendarDays,
@@ -104,7 +104,7 @@ export function PortalLayout() {
   if (role === 'GOVERNMENT_ADMIN') services.push(['/intelligence', 'intelligence'], ['/status', 'status'], ['/commodities', 'commodityCatalog'], ['/wait-model', 'waitModel'], ['/audit', 'audit'])
   if (role === 'CUSTOMER') services.push(
     ['/wallet', 'rationWallet'],
-    ['/household', 'household'],
+    ['/household', 'familyMembers'],
     ['/assistant', 'rationAssistant'],
     ['/profile', 'customerProfile'], ['/ration-card', 'rationCard'], ['/shops', 'findShops'],
     ['/entitlements', 'entitlements'], ['/bookings', 'bookings'], ['/distributions', 'distributions'],
