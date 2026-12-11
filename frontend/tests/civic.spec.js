@@ -38,3 +38,38 @@ test('customer navigation and account fit 360px in Tamil and pass axe', async ({
   const result = await new AxeBuilder({ page }).withTags(wcag).analyze()
   expect(result.violations).toEqual([])
 })
+
+test('sidebar switches controls by viewport and overlays mobile content', async ({ page }) => {
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/auth/refresh')) return route.fulfill({ json: { access_token: 'sidebar-test' } })
+    if (path.endsWith('/auth/me')) return route.fulfill({ json: {
+      id: 'test', role: 'CUSTOMER', email: 'sidebar@example.com', shop_ids: [],
+    } })
+    return route.fulfill({ status: 404 })
+  })
+  await page.setViewportSize({ width: 900, height: 750 })
+  await page.goto('/portal/customer/account')
+  const mobile = page.getByRole('button', { name: 'Service menu' })
+  const desktop = page.getByRole('button', { name: 'Collapse or expand navigation' })
+  const nav = page.getByRole('navigation', { name: 'Portal navigation' })
+  await expect(mobile).toBeHidden()
+  await desktop.click()
+  await expect(desktop).toHaveAttribute('aria-pressed', 'true')
+  await expect(nav.getByRole('link', { name: 'Your account' })).toBeVisible()
+
+  await page.setViewportSize({ width: 360, height: 750 })
+  await expect(desktop).toBeHidden()
+  const main = page.getByRole('main')
+  const closed = await main.boundingBox()
+  await mobile.click()
+  await expect(nav).toBeVisible()
+  expect((await main.boundingBox()).y).toBe(closed.y)
+  await page.keyboard.press('Escape')
+  await expect(mobile).toBeFocused()
+  await expect(nav).toBeHidden()
+  await mobile.click()
+  await nav.getByRole('link', { name: 'Portal overview' }).click()
+  await expect(nav).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})

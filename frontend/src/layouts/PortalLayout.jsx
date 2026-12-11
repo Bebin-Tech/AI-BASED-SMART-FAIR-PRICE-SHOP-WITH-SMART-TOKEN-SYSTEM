@@ -3,7 +3,7 @@ import { CalendarDays, ChartColumnIncreasing, ClipboardList, ClipboardPen, House
 import { motion, useReducedMotion } from 'motion/react'
 import { Bell, CommandPalette, MobileBottomNav, OfflineBanner, ProfileMenu } from '../components/domain/PortalNavigation'
 import { ThemeToggle } from '../context/theme'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
@@ -56,6 +56,25 @@ export function PortalLayout() {
   const [compact, setCompact] = useState(null)
   const reduced = useReducedMotion()
   const [openAt, setOpenAt] = useState(null)
+  const sidebar = useRef(null)
+  const menuButton = useRef(null)
+  const menuOpen = openAt === pathname
+  useEffect(() => {
+    if (!menuOpen) return
+    function dismiss(event) {
+      if (event.type === 'keydown') {
+        if (event.key !== 'Escape') return
+        menuButton.current?.focus()
+      } else if (sidebar.current?.contains(event.target)) return
+      setOpenAt(null)
+    }
+    document.addEventListener('keydown', dismiss)
+    document.addEventListener('pointerdown', dismiss)
+    return () => {
+      document.removeEventListener('keydown', dismiss)
+      document.removeEventListener('pointerdown', dismiss)
+    }
+  }, [menuOpen])
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
   const { role } = session.account
@@ -100,15 +119,17 @@ export function PortalLayout() {
           <Button type="button" variant="secondary" disabled={pending} onClick={logout}>{t(pending ? 'signingOut' : 'signOut')}</Button>
         </div>
       </header>
-      <aside className="sidebar">
+      <aside className="sidebar" ref={sidebar}>
         <div className="sidebar-heading">
           <p className="sidebar-role">{t(role)}</p>
           <Button type="button" variant="secondary" className="desktop-nav-toggle" aria-label={t('sidebarToggle')}
-            aria-pressed={compact ?? undefined} onClick={() => setCompact(!(compact ?? window.matchMedia('(max-width:1024px)').matches))}><Menu size={18} strokeWidth={1.75} /></Button>
-          <Button className="nav-toggle" variant="secondary" aria-expanded={openAt === pathname}
-            aria-controls="service-navigation" onClick={() => setOpenAt(openAt === pathname ? null : pathname)}>{t('navigationMenu')}</Button>
+            aria-pressed={compact ?? undefined} onClick={() => setCompact(!(compact ?? (!customer && window.matchMedia('(max-width:1024px)').matches)))}><Menu size={18} strokeWidth={1.75} /></Button>
+          <Button ref={menuButton} type="button" className="nav-toggle" variant="secondary" aria-expanded={menuOpen}
+            aria-controls="service-navigation" onClick={() => setOpenAt(menuOpen ? null : pathname)}>
+            <Menu size={18} strokeWidth={1.75} aria-hidden="true" />{t('navigationMenu')}
+          </Button>
         </div>
-        <nav id="service-navigation" data-open={openAt === pathname} aria-label={t('navigation')}>
+        <nav id="service-navigation" data-open={menuOpen} aria-label={t('navigation')}>
           {[[services, 'serviceNavigation'], [support, 'accountNavigation']].map(([items, title]) => (
             <div className="nav-group" key={title}>
               <p>{t(title)}</p>

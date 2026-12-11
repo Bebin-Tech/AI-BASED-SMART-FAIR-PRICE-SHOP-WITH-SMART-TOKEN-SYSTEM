@@ -287,3 +287,42 @@ html[lang="ta"] :is(body,h1,h2) { font-family: "Noto Sans Tamil Variable", "Nirm
 .civic-tabs [role="tab"] { min-height: 44px; padding: .45rem .75rem; border-bottom: 2px solid transparent; }
 .civic-tabs [role="tab"][aria-selected="true"] { border-color: var(--blue); color: var(--blue); font-weight: 700; }
 .civic-tabs [role="tabpanel"] { padding: .65rem; }
+
+/* Keep role navigation independent of the content grid. */
+.portal-body { min-width: 0; }
+.sidebar-heading .sidebar-role { min-width: 0; overflow-wrap: anywhere; }
+.sidebar .nav-group { min-width: 0; }
+.sidebar nav a { min-height: 44px; padding-block: .45rem; }
+.sidebar nav a span { min-width: 0; overflow-wrap: anywhere; }
+.sidebar nav a:focus-visible, .sidebar-heading button:focus-visible { outline-offset: -2px; }
+@media (min-width: 769px) {
+  .sidebar .nav-toggle { display: none; }
+  .portal-shell > .sidebar {
+    align-self: start;
+    position: sticky;
+    top: 0;
+    min-height: calc(100dvh - 4.7rem);
+    max-height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 768px) {
+  .sidebar .desktop-nav-toggle { display: none; }
+  .portal-shell > .sidebar { position: relative; padding-block: .5rem; border-inline-end: 0; z-index: 9; }
+  .sidebar .sidebar-heading { min-height: 44px; }
+  .sidebar .sidebar-role { text-align: start; padding-inline: .25rem; }
+  .sidebar nav[data-open="true"] {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin: 0;
+    gap: .8rem;
+    padding: .6rem 1rem 1rem;
+    max-height: min(58dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-sidebar);
+    border-radius: 0 0 16px 16px;
+    box-shadow: var(--shadow-md);
+  }
+}
