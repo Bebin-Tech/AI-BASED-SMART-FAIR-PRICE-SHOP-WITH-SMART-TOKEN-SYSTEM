@@ -47,9 +47,9 @@ def login(client, email):
 
 def shops_and_admin(client):
     with Session(client.app.state.engine, expire_on_commit=False) as db:
-        district = District(name="Chennai")
+        district = db.scalar(select(District).where(District.name == "Chennai"))
         admin = User(email="government@example.com", password_hash=passwords.hash(PASSWORD), role=Role.GOVERNMENT_ADMIN)
-        db.add_all([district, admin])
+        db.add(admin)
         db.flush()
         first = Shop(district_id=district.id, code="A1", name="First shop")
         second = Shop(district_id=district.id, code="A2", name="Second shop")

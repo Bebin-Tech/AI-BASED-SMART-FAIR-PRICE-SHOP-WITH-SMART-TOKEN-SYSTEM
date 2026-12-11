@@ -37,9 +37,7 @@ def fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(bookings, "now_utc", lambda: clock[0])
     with TestClient(create_app(settings)) as client:
         with Session(client.app.state.engine, expire_on_commit=False) as db:
-            district = District(name="Chennai")
-            db.add(district)
-            db.flush()
+            district = db.scalar(select(District).where(District.name == "Chennai"))
             primary = Shop(district_id=district.id, name="First shop", code="S1")
             other = Shop(district_id=district.id, name="Second shop", code="S2")
             db.add_all([primary, other])

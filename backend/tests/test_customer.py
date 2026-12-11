@@ -38,10 +38,8 @@ def customer(client, name):
 
 def catalog(client):
     with Session(client.app.state.engine, expire_on_commit=False) as db:
-        chennai = District(name="Chennai")
-        madurai = District(name="Madurai")
-        db.add_all([chennai, madurai])
-        db.flush()
+        chennai = db.scalar(select(District).where(District.name == "Chennai"))
+        madurai = db.scalar(select(District).where(District.name == "Madurai"))
         first = Shop(district_id=chennai.id, code="CH-101", name="Adyar Fair Price Shop",
                      locality="Adyar", address="12 Canal Road", working_hours="09:00–17:00")
         second = Shop(district_id=madurai.id, code="MD-101", name="Anna Nagar Fair Price Shop",
@@ -68,6 +66,17 @@ def test_profile_validation_and_customer_isolation(app_client):
     assert written.headers["cache-control"] == "no-store"
     assert app_client.get(path, headers=first).json()["locality"] == "Adyar"
     assert app_client.get(path, headers=second).json() is None
+
+
+def test_district_directory_without_registered_shops(app_client):
+    headers = customer(app_client, "directory")
+    result = app_client.get(f"{BASE}/districts", headers=headers).json()
+    names = [district["name"] for district in result["items"]]
+    assert len(names) == len(set(names)) == 38
+    assert result["has_more"] is False
+    assert names[0] == "Ariyalur" and names[-1] == "Virudhunagar"
+    result = app_client.get(f"{BASE}/districts", headers=headers, params={"q": "nilgiris"}).json()
+    assert [district["name"] for district in result["items"]] == ["The Nilgiris"]
 
 
 def test_card_privacy_duplicate_detection_and_retry(app_client):
