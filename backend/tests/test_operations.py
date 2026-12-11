@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models.customer import CustomerProfile
-from app.models.identity import District, ShopAssignment, User
+from app.models.identity import Shop, ShopAssignment, User
 from test_booking import CUSTOMER, SHOPS, add_slot, bearer, fixture, reserve
 
 
@@ -18,10 +19,10 @@ def populate(fixture):
     charlie = bearer(client, "charlie", register=True)
     nobody = bearer(client, "unbooked", register=True)
     with Session(client.app.state.engine) as db:
-        district = db.scalars(select(District)).one()
+        district_id = db.get(Shop, UUID(shop)).district_id
         for email, name in (("alice11", "Alice First"), ("bob111", "Bob Second"), ("charlie", "Charlie Other")):
             user = db.scalar(select(User).where(User.email == f"{email}@example.com"))
-            db.add(CustomerProfile(user_id=user.id, full_name=name, district_id=district.id, locality="Adyar"))
+            db.add(CustomerProfile(user_id=user.id, full_name=name, district_id=district_id, locality="Adyar"))
         db.commit()
     slot = add_slot(client, shop, admin, day, capacity=4).json()
     second = add_slot(client, second_shop, other_admin, day).json()["id"]

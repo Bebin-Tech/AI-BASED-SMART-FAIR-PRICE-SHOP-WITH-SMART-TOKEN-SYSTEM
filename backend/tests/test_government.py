@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.booking import TokenBooking, TokenStatus
 from app.models.customer import Commodity
-from app.models.identity import District, Shop, User
+from app.models.identity import Shop, User
 from app.models.inventory import Distribution, DistributionItem, Inventory
 from app.models.queue import QueueRecord, QueueStatus
 from test_booking import add_slot, bearer, fixture, reserve
@@ -49,7 +49,7 @@ def test_government_report_permissions_filters_and_exports(fixture):
         db.flush()
         db.add(DistributionItem(distribution_id=distribution.id, commodity_id=rice.id,
             commodity_name="Rice", unit="kg", quantity=2))
-        district = db.scalar(select(District.id))
+        district = db.scalar(select(Shop.district_id).where(Shop.id == token.shop_id))
 
     for headers in (admin, staff, customer):
         for endpoint in ("report-options", "overview", "reports/csv", "reports/pdf"):
