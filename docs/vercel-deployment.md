@@ -69,6 +69,20 @@ npx vercel env run --project smart-fair-price-shop-api --environment production 
 
 ## Rerun the monthly publication test on a Vercel preview
 
+GitHub Actions runs [Monthly publication preview](../.github/workflows/publication-preview.yml) on the first day of each month at 04:23 UTC (09:53 IST). To run it on demand, choose **Actions → Monthly publication preview → Run workflow** on `main`.
+
+Configure the GitHub Actions environment named `publication-preview` before the first run:
+
+| Setting | Value |
+| --- | --- |
+| Secret `PUBLICATION_DATABASE` | A direct TLS PostgreSQL URI for a maintenance database named `smartration_ci` on a dedicated non-production PostgreSQL instance. The CI login must be able to create databases and drop the databases it creates. |
+| Secret `PUBLICATION_VERCEL_TOKEN` | A token scoped to the Vercel workspace used for the disposable previews, with permission to create and delete projects, deploy previews, and set aliases. |
+| Variable `PUBLICATION_VERCEL_SCOPE` | The slug of that Vercel workspace. |
+
+Each run creates a fresh database and two uniquely named Vercel projects. The initial deployment on each temporary project is an inert placeholder, since Vercel assigns a new project's first deployment to its production target. The application is deployed to the temporary projects' Preview targets. The workflow uses generated credentials, seeds synthetic records, and calls the eligibility endpoint twice. Playwright signs in to the preview and approves the synthetic month through the UI. The cleanup step runs after success or failure. If a runner is lost before cleanup, use the resource names printed in the workflow log to remove the disposable projects and database.
+
+### Run the preview test manually
+
 1. Provision an empty disposable PostgreSQL database with a dedicated login. Verify the database name and login before migrating or seeding. The existing Vercel Preview database settings have pointed at the production database, so configure the disposable API explicitly. Apply `alembic upgrade head` with `DATABASE_URL` set to the disposable database and the repository's backend environment active.
 2. Deploy the API and frontend as Vercel Preview deployments. Set the API's `DATABASE_URL` to the disposable database, supply fresh preview-only signing keys and a `CRON_SECRET`, and set `CORS_ORIGINS` to the exact frontend preview origin. A stable preview alias lets you set this origin before deploying the API. In the frontend preview copy of `vercel.json`, point the `/api/:path*` rewrite at the **preview API**, then verify `/api/v1/health/ready` through the frontend. The browser and the frontend rewrite both need access to their respective previews.
 3. Seed one active Government Admin with a disposable password and 11 synthetic completed distributions for one shop in the most recent completed month in IST. Give each distribution its own completed booking and distinct ration card. The fixture setup in [test_transparency.py](../backend/tests/test_transparency.py) shows the required records and relationships. Start with an empty inbox and no publication snapshots.
