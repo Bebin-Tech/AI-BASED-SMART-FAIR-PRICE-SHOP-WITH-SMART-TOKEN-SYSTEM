@@ -68,8 +68,9 @@ def concurrent_reservations(*requests):
         return sorted(pool.map(make_booking, requests))
 
 
-def prepare(engine, run):
+def prepare(engine, run, *, register_customers=True):
     password = token_urlsafe(30)
+    password_hash = passwords.hash(password)
     credentials = {name: account(run, name, password) for name in (
         "operator", "staff", "one", "two", "three", "four", "five", "browser", "qr",
     )}
@@ -81,13 +82,16 @@ def prepare(engine, run):
         db.add(shop)
         db.flush()
         for name, role in (("operator", Role.SHOP_ADMIN), ("staff", Role.SHOP_STAFF)):
-            user = User(email=credentials[name]["email"], password_hash=passwords.hash(password), role=role)
+            user = User(email=credentials[name]["email"], password_hash=password_hash, role=role)
             db.add(user)
             db.flush()
             db.add(ShopAssignment(user_id=user.id, shop_id=shop.id))
+        if not register_customers:
+            db.add_all(User(email=details["email"], password_hash=password_hash, role=Role.CUSTOMER)
+                       for name, details in credentials.items() if name not in ("operator", "staff"))
         db.commit()
 
-    tokens = {name: access_token(details, "login" if name in ("operator", "staff") else "register")
+    tokens = {name: access_token(details, "login" if not register_customers or name in ("operator", "staff") else "register")
               for name, details in credentials.items()}
     for index, name in enumerate(("one", "two", "three", "four", "five", "browser", "qr")):
         call("/customer/ration-card", "PUT", {"number": f"ZT{run.upper()}{index}", "household_size": 3}, tokens[name])

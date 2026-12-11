@@ -29,7 +29,7 @@ from app.services.token_qr import AUDIENCE, ISSUER
 BASE = "http://127.0.0.1:8000/api/v1"
 
 
-def call(path, *, token=None, payload=None, method="GET", expected=200):
+def call(path, *, token=None, payload=None, method="GET", expected=200, binary=False):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -40,7 +40,7 @@ def call(path, *, token=None, payload=None, method="GET", expected=200):
         response = error
     with response:
         status = response.status
-        body = json.load(response)
+        body = response.read() if binary else json.load(response)
     assert expected is None or status == expected, f"{path}: got {status}, expected {expected}"
     return status, body
 
@@ -56,7 +56,7 @@ def race(action, tokens):
         return sorted(result[0] for result in pool.map(invoke, tokens))
 
 
-def prepare(engine, run, qr_key):
+def prepare(engine, run, qr_key=None, *, decode_qr=None):
     password = token_urlsafe(30)
     password_hash = passwords.hash(password)
     credentials = {name: {"email": f"phase6-{run}-{name}@example.com", "password": password}
@@ -104,8 +104,14 @@ def prepare(engine, run, qr_key):
                     for name in ("staff1", "staff2")]
 
     def verify(shop_id, customer, token, expected=200):
-        code = jwt.encode({"sub": str(booking_ids[customer]), "iss": ISSUER, "aud": AUDIENCE, "exp": slot_end},
-                          qr_key, algorithm="HS256")
+        if decode_qr is None:
+            code = jwt.encode({"sub": str(booking_ids[customer]), "iss": ISSUER, "aud": AUDIENCE, "exp": slot_end},
+                              qr_key, algorithm="HS256")
+        else:
+            identity = call("/auth/login", payload=credentials[customer], method="POST")[1]
+            image = call(f"/customer/bookings/{booking_ids[customer]}/qr",
+                         token=identity["access_token"], binary=True)[1]
+            code = decode_qr(image)
         return call(f"/shops/{shop_id}/tokens/verify", token=token, method="POST",
                     payload={"code": code}, expected=expected)
 

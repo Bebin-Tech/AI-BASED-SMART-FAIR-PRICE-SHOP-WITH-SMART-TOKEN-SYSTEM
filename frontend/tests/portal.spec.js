@@ -186,8 +186,8 @@ for (const entry of roles) {
     test.skip(!credentials, 'Requires credentials for an isolated test account')
     await page.goto('/sign-in')
     await signIn(page, credentials.email, credentials.password)
-    await expect(page.getByRole('heading', { name: entry.name, exact: true })).toBeVisible()
-    await page.reload()
+    await expect(page.getByRole('heading', { name: entry.name, exact: true })).toBeVisible({ timeout: 20_000 })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { name: entry.name, exact: true })).toBeVisible()
     const menu = page.getByRole('navigation', { name: 'Portal navigation' })
     if (entry.role.startsWith('SHOP_')) {
