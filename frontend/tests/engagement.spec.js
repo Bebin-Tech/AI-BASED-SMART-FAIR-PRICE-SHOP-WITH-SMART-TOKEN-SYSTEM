@@ -41,6 +41,30 @@ test('mobile service navigation, inbox count, and language switching', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
+test('government publication alert opens the matching month for manual review', async ({ page }) => {
+  const mutations = []
+  await page.route('**/api/v1/**', route => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path.includes('/transparency') && request.method() !== 'GET') mutations.push(path)
+    const data = {
+      '/api/v1/auth/refresh': { access_token: 'government-test-token' },
+      '/api/v1/auth/me': { id: 'government', role: 'GOVERNMENT_ADMIN', shop_ids: [] },
+      '/api/v1/notifications/unread-count': { count: 1 },
+      '/api/v1/notifications': { items: [{ id: 'alert', kind: 'publication_eligible',
+        target_id: 'af05ab8d-a7cf-48c5-8305-000000202611',
+        created_at: '2026-12-01T03:00:00Z', read_at: null }], has_more: false },
+    }
+    return Object.hasOwn(data, path) ? route.fulfill({ json: data[path] }) : route.fulfill({ status: 404 })
+  })
+  await page.goto('/portal/government/notifications')
+  await expect(page.getByRole('heading', { name: 'Monthly public statistics are ready for review' })).toBeVisible()
+  await page.getByRole('link', { name: 'View record' }).click()
+  await expect(page).toHaveURL(/\/transparency\?month=2026-11$/)
+  await expect(page.locator('#publication-month')).toHaveValue('2026-11')
+  expect(mutations).toEqual([])
+})
+
 test('live Phase 11 customer submits a complaint and receives the administrator response', async ({ page, browser, baseURL }) => {
   test.skip(!live, 'Requires isolated PostgreSQL complaint fixtures')
   const subject = 'Stock issue at the ration shop'

@@ -60,6 +60,10 @@ export function NotificationsPage() {
     })
   }
   function destination(item) {
+    if (item.kind === 'publication_eligible') {
+      const month = item.target_id.slice(-6)
+      return `${root}/transparency?month=${month.slice(0, 4)}-${month.slice(4)}`
+    }
     if (item.kind === 'complaint_updated') return `${root}/complaints/${item.target_id}`
     if (item.kind === 'distribution_completed') return `${root}/distributions/${item.target_id}`
     if (item.kind.startsWith('queue_')) return `${root}/bookings/${item.target_id}/queue`
@@ -75,6 +79,7 @@ export function NotificationsPage() {
     {inbox.data && !inbox.data.items.length && <EmptyState>{t('emptyInbox')}</EmptyState>}
     <ul className="service-records">{inbox.data?.items.map(item => <li key={item.id}>
       <div><h2>{t(item.kind)}</h2><div className="record-meta">
+        {item.kind === 'publication_eligible' && `${item.target_id.slice(-6, -2)}-${item.target_id.slice(-2)}`}
         <RecordTime value={item.created_at} />{!item.read_at && <StatusBadge tone="info">{t('unread')}</StatusBadge>}
       </div></div>
       <div className="row-actions"><ButtonLink to={destination(item)}>{t('viewRecord')}</ButtonLink>

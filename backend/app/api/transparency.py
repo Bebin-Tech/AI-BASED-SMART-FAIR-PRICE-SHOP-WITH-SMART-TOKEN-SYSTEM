@@ -1,23 +1,30 @@
 """Publish only explicitly approved, coarse monthly distribution statistics."""
 
 from datetime import date
+from hmac import compare_digest
+import os
+from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, NonNegativeInt
 from sqlalchemy import distinct, func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.api.dependencies import DB
 from app.api.government import Government
 from app.api.operations import no_store
 from app.models.booking import TokenBooking
-from app.models.identity import AuditLog, PublicStatistics
+from app.models.identity import AuditLog, PublicStatistics, Role, User
+from app.models.engagement import Notification
 from app.models.inventory import Distribution
 from app.services.bookings import now_utc, service_today
 from app.services.demand import shift_month
 
 router = APIRouter(prefix="/api/v1", tags=["transparency"])
 MINIMUM_HOUSEHOLDS = 10
+PUBLICATION_NOTICE = "publication_eligible"
 
 
 class Counts(BaseModel):
@@ -46,6 +53,33 @@ def snapshot(db: DB, month: date) -> Counts | None:
     if households < MINIMUM_HOUSEHOLDS:
         return None
     return Counts(distributions=receipts // 5 * 5, participating_shops=(shops // 5 * 5) or None)
+
+
+@router.get("/cron/publication-eligibility", include_in_schema=False)
+def publication_check(request: Request, db: DB, response: Response):
+    secret = os.getenv("CRON_SECRET")
+    authorization = request.headers.get("Authorization", "")
+    if not secret or not compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
+        raise HTTPException(401, "Unauthorized")
+    no_store(response)
+    now = now_utc()
+    current = service_today(now).replace(day=1)
+    months = [shift_month(current, -offset) for offset in range(1, 13)]
+    processed = set(db.scalars(select(PublicStatistics.month).where(PublicStatistics.month.in_(months))))
+    eligible = [month for month in months if month not in processed and snapshot(db, month) is not None]
+    admins = db.scalars(select(User.id).where(User.role == Role.GOVERNMENT_ADMIN, User.is_active.is_(True))).all()
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+    sent = 0
+    for month in eligible:
+        # Reserved notification target format. The final segment is YYYYMM.
+        target = UUID(f"af05ab8d-a7cf-48c5-8305-000000{month:%Y%m}")
+        for admin in admins:
+            statement = insert(Notification).values(
+                user_id=admin, kind=PUBLICATION_NOTICE, target_id=target, event_id=target,
+            ).on_conflict_do_nothing(index_elements=["user_id", "kind", "event_id"]).returning(Notification.id)
+            sent += db.scalar(statement) is not None
+    db.commit()
+    return {"months_checked": len(months), "eligible_months": len(eligible), "notifications_created": sent}
 
 
 @router.get("/public/statistics", response_model=list[PublicMonth])

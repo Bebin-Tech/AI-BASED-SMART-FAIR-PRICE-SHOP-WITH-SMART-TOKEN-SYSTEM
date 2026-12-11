@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Panel } from '../../components/ui'
 import { Brand } from '../../components/Brand'
 import { useAuth } from '../../context/auth'
@@ -72,7 +72,9 @@ function Approval({ month }) {
 }
 
 export function TransparencyApproval() {
-  const [month, setMonth] = useState('')
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('month') || ''
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(selected) ? selected : ''
   const current = collectionDate().slice(0, 7)
   const previous = new Date(current + '-01T00:00:00Z')
   previous.setUTCMonth(previous.getUTCMonth() - 1)
@@ -82,7 +84,7 @@ export function TransparencyApproval() {
     <div className="auth-form customer-form">
       <label htmlFor="publication-month">Completed month</label>
       <input id="publication-month" type="month" max={previous.toISOString().slice(0, 7)}
-        value={month} onChange={event => setMonth(event.target.value)} />
+        value={month} onChange={event => setParams(event.target.value ? { month: event.target.value } : {}, { replace: true })} />
     </div>
     {month && <Approval key={month} month={month} />}
     <Link to="/transparency">View the public dashboard</Link>

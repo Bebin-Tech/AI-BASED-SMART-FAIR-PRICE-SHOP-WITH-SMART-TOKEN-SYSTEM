@@ -14,13 +14,19 @@ from test_booking import bearer, fixture
 from test_inventory import catalog_admin
 
 
-def test_approval_suppression_public_projection_and_withdrawal(fixture):
+def test_approval_suppression_public_projection_and_withdrawal(fixture, monkeypatch):
     client, shop, _, _, _ = fixture
     government = catalog_admin(client)
     operator = bearer(client, "admin")
     month = shift_month(service_today(datetime.now(UTC)).replace(day=1), -1)
     path = f"/api/v1/government/transparency/{month}"
     public = "/api/v1/public/statistics"
+    job = "/api/v1/cron/publication-eligibility"
+    monkeypatch.setenv("CRON_SECRET", "local-cron-test-key")
+    cron = {"Authorization": "Bearer local-cron-test-key"}
+    assert client.get(job).status_code == 401
+    assert client.get(job, headers=operator).status_code == 401
+    assert client.get(job, headers=cron).json()["eligible_months"] == 0
     assert client.get(path).status_code == 401
     assert client.get(path, headers=operator).status_code == 403
     assert client.get(path, headers=government).json()["candidate"] is None
@@ -46,16 +52,26 @@ def test_approval_suppression_public_projection_and_withdrawal(fixture):
                 receipt_number=f"PUBLIC-TEST-{index}", token_number=f"PRIVATE-TOKEN-{index}", shop_name="Private fixture shop"))
     candidate = client.get(path, headers=government).json()["candidate"]
     assert candidate == {"distributions": 10, "participating_shops": None}
+    assert client.get(job, headers=cron).json() == {
+        "months_checked": 12, "eligible_months": 1, "notifications_created": 1,
+    }
+    assert client.get(job, headers=cron).json()["notifications_created"] == 0
+    notices = client.get("/api/v1/notifications", headers=government).json()["items"]
+    assert [notice["kind"] for notice in notices] == ["publication_eligible"]
+    assert notices[0]["target_id"].endswith(month.strftime("%Y%m"))
+    assert client.get("/api/v1/notifications", headers=operator).json()["items"] == []
     assert client.get(public).json() == []
     assert client.post(path, headers=government, json={**candidate, "distributions": 15}).status_code == 409
     assert client.post(path, headers=government, json=candidate).status_code == 201
     response = client.get(public)
     assert response.headers["cache-control"] == "no-store"
     assert response.json() == [{"month": month.isoformat(), **candidate}]
+    assert client.get(job, headers=cron).json()["eligible_months"] == 0
     assert client.delete(path, headers=operator).status_code == 403
     assert client.delete(path, headers=government).status_code == 204
     assert client.get(public).json() == []
     assert client.post(path, headers=government, json=candidate).status_code == 409
+    assert client.get(job, headers=cron).json()["eligible_months"] == 0
 
 
 def test_audit_csv_permission_bounds_content_and_spreadsheet_escaping(fixture):
