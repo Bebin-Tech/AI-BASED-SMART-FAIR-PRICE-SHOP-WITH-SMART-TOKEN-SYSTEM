@@ -17,6 +17,7 @@ from app.api.customer import router as customer_router
 from app.api.demand import router as demand_router
 from app.api.engagement import router as engagement_router
 from app.api.government import router as government_router
+from app.api.audit import router as audit_router
 from app.api.inventory import router as inventory_router
 from app.api.operations import router as operations_router
 from app.api.prediction import router as prediction_router
@@ -82,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(demand_router)
     app.include_router(engagement_router)
     app.include_router(government_router)
+    app.include_router(audit_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

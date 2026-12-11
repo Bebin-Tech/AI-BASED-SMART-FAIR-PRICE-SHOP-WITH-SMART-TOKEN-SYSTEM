@@ -18,7 +18,7 @@ from app.models.inventory import Distribution, DistributionItem, Inventory
 from app.services.bookings import now_utc, service_today
 
 
-def prepare(db, run):
+def prepare(db, run, *, risk=False):
     password = token_urlsafe(24)
     admin = User(email=f"phase12-{run}-admin@example.com", role=Role.GOVERNMENT_ADMIN,
                  password_hash=passwords.hash(password))
@@ -48,8 +48,26 @@ def prepare(db, run):
     db.flush()
     db.add(DistributionItem(distribution_id=receipt.id, commodity_id=rice.id, commodity_name=rice.name,
                             unit="kg", quantity=2))
-    return {"email": admin.email, "password": password, "district": district.name, "shop": shop.name,
+    result = {"email": admin.email, "password": password, "district": district.name, "shop": shop.name,
             "commodity": rice.name, "day": day.isoformat()}
+    if risk:
+        for number in range(2, 12):
+            another = TokenBooking(shop_id=shop.id, slot_id=slot.id, ration_card_id=card.id,
+                                   customer_id=customer.id, service_date=day, daily_number=number,
+                                   status=TokenStatus.COMPLETED)
+            db.add(another)
+            db.flush()
+            followup = Distribution(booking_id=another.id, shop_id=shop.id, actor_id=admin.id, month=receipt.month,
+                                    receipt_number=f"RPT-{run}-{number:03}", token_number=f"RPT-{run}-{number:03}",
+                                    shop_name=shop.name, created_at=now - timedelta(minutes=12 - number))
+            db.add(followup)
+            db.flush()
+            db.add(DistributionItem(distribution_id=followup.id, commodity_id=rice.id, commodity_name=rice.name,
+                                    unit="kg", quantity=2))
+        receipt.created_at = now
+        db.get(DistributionItem, (receipt.id, rice.id)).quantity = 35
+        result.update(shop_id=str(shop.id), alert_id=str(receipt.id))
+    return result
 
 
 def cleanup(db, run):

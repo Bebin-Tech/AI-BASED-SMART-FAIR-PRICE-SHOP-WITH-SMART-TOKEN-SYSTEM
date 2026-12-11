@@ -71,3 +71,18 @@ test('live government report filters PostgreSQL rows and downloads CSV and PDF',
     else expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
   }
 })
+
+test('live government risk review escalates an explained alert and records an audit event', async ({ page }) => {
+  test.skip(!live?.alert_id, 'Requires isolated PostgreSQL risk review records')
+  await page.goto('/portal/government/audit')
+  await page.getByLabel('Email address').fill(live.email)
+  await page.getByLabel('Password', { exact: true }).fill(live.password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByLabel('Ration shop').selectOption(live.shop_id)
+  const flag = page.getByRole('listitem').filter({ hasText: live.alert_id }).filter({ has: page.getByRole('button', { name: 'Escalate flag' }) })
+  await expect(flag).toContainText('same ration card this month')
+  await expect(flag).toContainText('Historical median')
+  await flag.getByRole('button', { name: 'Escalate flag' }).click()
+  await expect(page.getByText('Escalated', { exact: true })).toBeVisible()
+  await expect(page.getByText('fraud.escalated', { exact: true })).toBeVisible()
+})

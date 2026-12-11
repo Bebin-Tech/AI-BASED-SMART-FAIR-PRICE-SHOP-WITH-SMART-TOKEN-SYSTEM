@@ -88,3 +88,37 @@ def test_government_report_permissions_filters_and_exports(fixture):
     pdf = client.get(f"{ROOT}/reports/pdf", headers=government, params=params)
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF-")
+    risk = f"{ROOT}/shops/{first}/risk"
+    assert client.get(risk, headers=admin).status_code == 403
+    assert client.get(f"{ROOT}/audit", headers=staff).status_code == 403
+    with Session(client.app.state.engine, expire_on_commit=False) as db, db.begin():
+        original = db.scalar(select(TokenBooking))
+        receipt = db.scalar(select(Distribution))
+        followup = TokenBooking(customer_id=original.customer_id, ration_card_id=original.ration_card_id,
+            shop_id=original.shop_id, slot_id=original.slot_id, service_date=original.service_date,
+            daily_number=2, status=TokenStatus.COMPLETED)
+        db.add(followup)
+        db.flush()
+        second_receipt = Distribution(booking_id=followup.id, shop_id=original.shop_id, actor_id=receipt.actor_id,
+            month=receipt.month, receipt_number="REGION-0002", token_number="S1-002", shop_name=receipt.shop_name,
+            created_at=receipt.created_at + timedelta(minutes=1))
+        db.add(second_receipt)
+        db.flush()
+        ident = second_receipt.id
+    flagged = client.get(risk, headers=government).json()["alerts"]
+    assert flagged[0]["reasons"] == [{"code": "repeat_collection"}]
+    assert flagged[0]["review"] is None
+    verdict = f"{risk}/distribution/{ident}/escalated"
+    assert client.post(verdict, headers=admin).status_code == 403
+    assert client.post(verdict, headers=government).json() == {"review": "fraud.escalated"}
+    assert client.post(verdict, headers=government).status_code == 409
+    assert client.get(risk, headers=government).json()["alerts"][0]["review"] == "fraud.escalated"
+    assert any(row["action"] == "fraud.escalated" for row in client.get(f"{ROOT}/audit", headers=government).json())
+
+
+def test_anomaly_model_uses_recorded_baseline():
+    from app.services.fraud import unusual_amount
+
+    assert unusual_amount(30, [2] * 9) is None
+    assert unusual_amount(2, [2] * 10) is None
+    assert unusual_amount(30, [2] * 10) == {"amount": "30", "median": "2.0", "samples": 10}

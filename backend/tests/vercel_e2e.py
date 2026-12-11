@@ -100,8 +100,9 @@ def main():
     recheck = "--recheck" in args
     flow = "--flow" in args
     predictions = "--predictions" in args
-    if sum((recheck, flow, predictions)) > 1:
-        raise SystemExit("Choose one of --recheck, --flow or --predictions")
+    audit = "--audit" in args
+    if sum((recheck, flow, predictions, audit)) > 1:
+        raise SystemExit("Choose one of --recheck, --flow, --predictions or --audit")
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_UNPOOLED"]
     engine = build_engine(load_settings().database_url)
     run = token_hex(6)
@@ -124,13 +125,19 @@ def main():
                 continue
             if predictions and label not in {"FORECAST", "BOOKING"}:
                 continue
+            if audit and label != "GOVERNMENT":
+                continue
             if recheck and label not in {"OPERATIONS", "QUEUE", "GOVERNMENT"}:
                 continue
             fixture_run = token_hex(6) if label == "WAIT" else run
             print(f"Preparing disposable {label.lower()} data ({fixture_run}).", flush=True)
             if module in (engagement, government):
                 cleanup.append((with_session, (module.cleanup, engine, fixture_run)))
-                fixtures[label] = with_session(module.prepare, engine, fixture_run)
+                if audit:
+                    with Session(engine) as db, db.begin():
+                        fixtures[label] = module.prepare(db, fixture_run, risk=True)
+                else:
+                    fixtures[label] = with_session(module.prepare, engine, fixture_run)
             else:
                 module.BASE = PRODUCTION + "/api/v1"
                 cleanup.append((module.cleanup, (engine, fixture_run)))
@@ -140,7 +147,7 @@ def main():
                 if module is booking:
                     kwargs["register_customers"] = False
                 fixtures[label] = captured_fixture(module, engine, fixture_run, **kwargs)
-        if not flow and not predictions:
+        if not flow and not predictions and not audit:
             cleanup.append((with_session, (clean_profile_fixture, engine, run)))
             fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
             env["FPS_E2E_LIVE_CREDENTIALS"] = json.dumps({
@@ -156,7 +163,9 @@ def main():
             pattern = r"\blive Phase 14\b"
         if predictions:
             pattern = r"\blive Phase (?:5|10)\b"
-        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions"}]
+        if audit:
+            pattern = r"\blive government risk review\b"
+        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions", "--audit"}]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
              "--timeout=65000", "--workers=1" if recheck or flow else "--workers=2", *additional],

@@ -24,6 +24,7 @@ import { CommodityForecastPage, DemandForecastPage } from '../pages/inventory/De
 import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDistributionsPage } from '../pages/inventory/DistributionPages'
 import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaintPage } from '../pages/engagement/EngagementPages'
 import { rolePaths, shopRoles } from './roles'
+import { AuditPage } from '../pages/government/AuditPage'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
@@ -156,6 +157,7 @@ export function PortalRoutes() {
             {role === 'GOVERNMENT_ADMIN' && <Route path="status" element={<ServiceStatus />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="commodities" element={<CommodityCatalogPage />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="wait-model" element={<WaitModelReport />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="audit" element={<AuditPage />} />}
             <Route path="*" element={<MessagePage />} />
           </Route>
         </Route>

@@ -14,6 +14,7 @@ import { rolePaths, shopRoles } from '../routes/roles'
 import { readBooking } from '../services/bookings'
 
 const navIcons = {
+  audit: ClipboardList,
   portal: House, account: UserRound, notifications: Bell, complaints: ClipboardPen,
   access: Store, shopCustomers: UsersRound, shopBookings: CalendarDays, verifyToken: ScanLine,
   queueDisplay: ClipboardList, liveQueue: ClipboardList, inventory: Package, distributions: ClipboardList, manageSlots: CalendarDays,
@@ -90,7 +91,7 @@ export function PortalLayout() {
     ['/verify-token', 'verifyToken'], ['/queue', 'liveQueue'], ['/queue-display', 'queueDisplay'], ['/inventory', 'inventory'], ['/distributions', 'distributions'],
   )
   if (role === 'SHOP_ADMIN') services.push(['/booking-slots', 'manageSlots'], ['/forecast', 'demandForecast'])
-  if (role === 'GOVERNMENT_ADMIN') services.push(['/status', 'status'], ['/commodities', 'commodityCatalog'], ['/wait-model', 'waitModel'])
+  if (role === 'GOVERNMENT_ADMIN') services.push(['/status', 'status'], ['/commodities', 'commodityCatalog'], ['/wait-model', 'waitModel'], ['/audit', 'audit'])
   if (role === 'CUSTOMER') services.push(
     ['/wallet', 'rationWallet'],
     ['/profile', 'customerProfile'], ['/ration-card', 'rationCard'], ['/shops', 'findShops'],
