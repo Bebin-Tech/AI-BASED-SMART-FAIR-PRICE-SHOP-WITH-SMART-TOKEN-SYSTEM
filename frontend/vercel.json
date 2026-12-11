@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://smart-fair-price-shop-api.vercel.app/api/:path*" },
+    { "source": "/portal/:path*", "destination": "/index.html" },
+    { "source": "/sign-in/:path*", "destination": "/index.html" },
+    { "source": "/register", "destination": "/index.html" },
+    { "source": "/status", "destination": "/index.html" }
+  ]
+}
