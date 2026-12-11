@@ -295,17 +295,18 @@ html[lang="ta"] :is(body,h1,h2) { font-family: "Noto Sans Tamil Variable", "Nirm
 .sidebar nav a { min-height: 44px; padding-block: .45rem; }
 .sidebar nav a span { min-width: 0; overflow-wrap: anywhere; }
 .sidebar nav a:focus-visible, .sidebar-heading button:focus-visible { outline-offset: -2px; }
-@media (min-width: 769px) {
+@media screen and (min-width: 769px) {
   .sidebar .nav-toggle { display: none; }
+  .portal-shell {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
   .portal-shell > .sidebar {
-    align-self: start;
-    position: sticky;
-    top: 0;
-    min-height: calc(100dvh - 4.7rem);
-    max-height: 100dvh;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     scrollbar-width: thin;
   }
+  .portal-shell > .portal-body { overflow-y: auto; }
 }
 @media (max-width: 768px) {
   .sidebar .desktop-nav-toggle { display: none; }

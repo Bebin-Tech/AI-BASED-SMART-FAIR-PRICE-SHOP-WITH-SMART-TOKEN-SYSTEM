@@ -3,7 +3,7 @@ import { CalendarDays, ChartColumnIncreasing, ClipboardList, ClipboardPen, House
 import { motion, useReducedMotion } from 'motion/react'
 import { Bell, CommandPalette, MobileBottomNav, OfflineBanner, ProfileMenu } from '../components/domain/PortalNavigation'
 import { ThemeToggle } from '../context/theme'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
@@ -57,8 +57,12 @@ export function PortalLayout() {
   const reduced = useReducedMotion()
   const [openAt, setOpenAt] = useState(null)
   const sidebar = useRef(null)
+  const content = useRef(null)
   const menuButton = useRef(null)
   const menuOpen = openAt === pathname
+  useLayoutEffect(() => {
+    content.current?.scrollTo({ top: 0 })
+  }, [pathname])
   useEffect(() => {
     if (!menuOpen) return
     function dismiss(event) {
@@ -144,8 +148,8 @@ export function PortalLayout() {
           ))}
         </nav>
       </aside>
-      <div className="portal-body">
-        <main className="portal-content" id="main">
+      <div className="portal-body" ref={content}>
+        <main className="portal-content" id="main" tabIndex={-1}>
           {failed && <p className="error" role="alert">{t('signOutError')}</p>}
           <OfflineBanner />
           <OperatorShopProvider key={session.account.id}>
