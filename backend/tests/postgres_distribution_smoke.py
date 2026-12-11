@@ -83,10 +83,13 @@ def prepare(engine, run):
                 db.add(ShopAssignment(user_id=user.id, shop_id=shop.id))
             if role == Role.CUSTOMER:
                 card = RationCard(user_id=user.id, number_digest=token_hex(32), number_suffix="5521", household_size=2)
+                db.add_all([card, CustomerProfile(user_id=user.id, full_name="Test ration customer",
+                                                 district_id=district.id, locality="Fixture locality")])
+                if name == "customer":
+                    continue
                 slot = BookingSlot(shop_id=shop.id, service_date=day, starts_at=now - timedelta(minutes=2),
                                    ends_at=now + timedelta(minutes=25), capacity=2)
-                db.add_all([card, slot, CustomerProfile(user_id=user.id, full_name="Test ration customer",
-                                                       district_id=district.id, locality="Fixture locality")])
+                db.add(slot)
                 db.flush()
                 booking = TokenBooking(customer_id=user.id, ration_card_id=card.id, shop_id=shop.id, slot_id=slot.id,
                                        service_date=day, daily_number=1, status=TokenStatus.NOW_SERVING, confirmed_at=now)
@@ -148,7 +151,8 @@ def prepare(engine, run):
     balance = call("/customer/entitlements", token=keys["racecustomer"])[1]["items"]
     assert [row["remaining_quantity"] for row in balance] == ["9.125", "10.750"]
     print(json.dumps({
-        "shop_id": str(browser_shop.id), "rice": rice["id"], "rice_name": rice["name"],
+        "shop_id": str(browser_shop.id), "district": district.name, "shop_code": browser_shop.code,
+        "rice": rice["id"], "rice_name": rice["name"], "government": accounts["government"],
         "admin": accounts["admin"], "staff": accounts["staff"], "customer": accounts["customer"],
     }))
 

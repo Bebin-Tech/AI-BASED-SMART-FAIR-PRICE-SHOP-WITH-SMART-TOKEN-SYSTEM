@@ -96,7 +96,11 @@ def clean_profile_fixture(db, run):
 
 
 def main():
-    recheck = "--recheck" in sys.argv[1:]
+    args = sys.argv[1:]
+    recheck = "--recheck" in args
+    flow = "--flow" in args
+    if recheck and flow:
+        raise SystemExit("Choose either --recheck or --flow")
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_UNPOOLED"]
     engine = build_engine(load_settings().database_url)
     run = token_hex(6)
@@ -115,6 +119,8 @@ def main():
         for label, module in (("BOOKING", booking), ("DISTRIBUTION", distribution), ("OPERATIONS", operations),
                               ("FORECAST", forecast), ("QUEUE", queue), ("WAIT", queue),
                               ("ENGAGEMENT", engagement), ("GOVERNMENT", government)):
+            if flow and label != "DISTRIBUTION":
+                continue
             if recheck and label not in {"OPERATIONS", "QUEUE", "GOVERNMENT"}:
                 continue
             fixture_run = token_hex(6) if label == "WAIT" else run
@@ -131,21 +137,24 @@ def main():
                 if module is booking:
                     kwargs["register_customers"] = False
                 fixtures[label] = captured_fixture(module, engine, fixture_run, **kwargs)
-        cleanup.append((with_session, (clean_profile_fixture, engine, run)))
-        fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
+        if not flow:
+            cleanup.append((with_session, (clean_profile_fixture, engine, run)))
+            fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
+            env["FPS_E2E_LIVE_CREDENTIALS"] = json.dumps({
+                "GOVERNMENT_ADMIN": {key: fixtures["GOVERNMENT"][key] for key in ("email", "password")},
+                "SHOP_ADMIN": fixtures["OPERATIONS"]["admin"],
+                "SHOP_STAFF": fixtures["OPERATIONS"]["staff"],
+                "CUSTOMER": {key: fixtures["CUSTOMER"][key] for key in ("email", "password")},
+            })
         for label, fixture in fixtures.items():
             env[f"FPS_E2E_{label}_FIXTURE"] = json.dumps(fixture)
-        env["FPS_E2E_LIVE_CREDENTIALS"] = json.dumps({
-            "GOVERNMENT_ADMIN": {key: fixtures["GOVERNMENT"][key] for key in ("email", "password")},
-            "SHOP_ADMIN": fixtures["OPERATIONS"]["admin"],
-            "SHOP_STAFF": fixtures["OPERATIONS"]["staff"],
-            "CUSTOMER": {key: fixtures["CUSTOMER"][key] for key in ("email", "password")},
-        })
         pattern = r"\blive (?:API|Phase (?:6|7)\b)" if recheck else r"\blive (?:API|Phase|government)"
-        additional = [argument for argument in sys.argv[1:] if argument != "--recheck"]
+        if flow:
+            pattern = r"\blive Phase 14\b"
+        additional = [argument for argument in args if argument not in {"--recheck", "--flow"}]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
-             "--timeout=65000", "--workers=1" if recheck else "--workers=2", *additional],
+             "--timeout=65000", "--workers=1" if recheck or flow else "--workers=2", *additional],
             cwd=ROOT / "frontend", env=env,
         ).returncode
     finally:

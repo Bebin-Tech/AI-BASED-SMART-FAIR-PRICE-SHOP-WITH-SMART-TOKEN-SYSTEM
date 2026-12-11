@@ -54,7 +54,9 @@ $env:PLAYWRIGHT_CHROMIUM_CHANNEL = 'msedge'
 npx vercel env run --project smart-fair-price-shop-api --environment production -- backend/.venv/Scripts/python.exe backend/tests/vercel_e2e.py
 ```
 
-Append `--recheck` to run only the four role session checks and the shop and queue cases with one browser worker. Keep Playwright failure artifacts private because screenshots or snapshots can include disposable credentials. If fixture cleanup reports an error, use the printed fixture identifier to locate the exact test records before retrying cleanup.
+Append `--flow` to prepare only the inventory and distribution fixtures and follow a single booking through all four roles. The shop admin creates a slot and configures stock and entitlements, the customer books and downloads the QR token, staff check it in and issue a receipt, and the government admin checks the completed token and receipt counts. The test waits for the real collection slot to open. Start it outside the last eight minutes of the day in India Standard Time.
+
+Append `--recheck` to run only the four role session checks and the shop and queue cases with one browser worker. If fixture setup receives HTTP 429 from sign-in, wait for the five-minute rate-limit window to reset before retrying. Keep Playwright failure artifacts private because screenshots or snapshots can include disposable credentials. If fixture cleanup reports an error, use the printed fixture identifier to locate the exact test records before retrying cleanup.
 
 Run the development browser suite separately for mock data, mocked Firebase SMS, and the development-only design preview. The production suite exercises real password sessions and portal workflows. Firebase OTP requires separate production provisioning and a verified test phone. Background reminders and model training need a scheduled execution check during an idle period.
 
