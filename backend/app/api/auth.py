@@ -13,7 +13,7 @@ from app.models.identity import AuditLog, AuthSession, Role, Shop, ShopAssignmen
 from app.schemas.auth import AccessToken, Account, Credentials, FirebaseExchange, Registration, StaffRegistration
 from app.services.firebase_identity import PhoneIdentityRejected, PhoneProviderUnavailable, verify_phone_identity
 
-from app.services.login_throttle import reserve_attempt
+from app.services.login_throttle import client_key, reserve_attempt
 
 router = APIRouter(prefix="/api/v1")
 COOKIE = "fps_refresh"
@@ -66,6 +66,8 @@ BrowserOrigin = Depends(validate_browser_origin)
 
 @router.post("/auth/register", status_code=201, dependencies=[BrowserOrigin], tags=["authentication"])
 def register(data: Registration, db: DB, key: Key, request: Request, response: Response) -> AccessToken:
+    reserve_attempt(db, key, client_key(request), bucket="register-client", limit=12)
+    reserve_attempt(db, key, data.email, bucket="register-email", limit=4)
     user = User(email=data.email, password_hash=passwords.hash(data.password.get_secret_value()), role=Role.CUSTOMER)
     db.add(user)
     try:
@@ -77,6 +79,7 @@ def register(data: Registration, db: DB, key: Key, request: Request, response: R
 
 @router.post("/auth/login", dependencies=[BrowserOrigin], tags=["authentication"])
 def login(data: Credentials, db: DB, key: Key, request: Request, response: Response) -> AccessToken:
+    reserve_attempt(db, key, client_key(request), bucket="login-client", limit=60)
     reserve_attempt(db, key, data.email)
     user = db.scalar(select(User).where(User.email == data.email))
     if not verify_password(data.password.get_secret_value(), user.password_hash if user else None):
@@ -88,6 +91,7 @@ def login(data: Credentials, db: DB, key: Key, request: Request, response: Respo
 
 @router.post("/auth/firebase", dependencies=[BrowserOrigin], tags=["authentication"])
 def firebase_exchange(data: FirebaseExchange, db: DB, key: Key, request: Request, response: Response) -> AccessToken:
+    reserve_attempt(db, key, client_key(request), bucket="firebase-client", limit=30)
     try:
         uid, phone = verify_phone_identity(request.app.state.settings.firebase_project_id, data.id_token.get_secret_value())
     except PhoneProviderUnavailable:
@@ -113,6 +117,7 @@ def firebase_exchange(data: FirebaseExchange, db: DB, key: Key, request: Request
 
 @router.post("/auth/refresh", dependencies=[BrowserOrigin], tags=["authentication"])
 def refresh(db: DB, key: Key, request: Request, response: Response) -> AccessToken:
+    reserve_attempt(db, key, client_key(request), bucket="refresh-client", limit=120)
     token = request.cookies.get(COOKIE, "")
     if len(token) != 43:
         raise unauthorized()
@@ -141,7 +146,8 @@ def refresh(db: DB, key: Key, request: Request, response: Response) -> AccessTok
 
 
 @router.post("/auth/logout", status_code=204, dependencies=[BrowserOrigin], tags=["authentication"])
-def logout(db: DB, principal: Current, request: Request, response: Response) -> None:
+def logout(db: DB, principal: Current, key: Key, request: Request, response: Response) -> None:
+    reserve_attempt(db, key, str(principal.user.id), bucket="logout-user", limit=60)
     principal.auth_session.revoked_at = datetime.now(UTC)
     db.add(AuditLog(actor_id=principal.user.id, action="auth.logout"))
     db.commit()
@@ -153,7 +159,8 @@ def account_payload(user: User, shop_ids: list[UUID]) -> Account:
 
 
 @router.get("/auth/me", tags=["authentication"])
-def me(db: DB, principal: Current, response: Response) -> Account:
+def me(db: DB, principal: Current, key: Key, response: Response) -> Account:
+    reserve_attempt(db, key, str(principal.user.id), bucket="identity-user", limit=240)
     response.headers["Cache-Control"] = "no-store"
     return account_payload(principal.user, list(db.scalars(active_assignment(principal.user.id))))
 
@@ -168,7 +175,8 @@ def shop_access(principal: ShopPrincipal) -> None:
 
 
 @router.post("/admin/shop-accounts", status_code=201, tags=["authorization"])
-def create_shop_account(data: StaffRegistration, principal: GovernmentAdmin, db: DB) -> Account:
+def create_shop_account(data: StaffRegistration, principal: GovernmentAdmin, db: DB, key: Key) -> Account:
+    reserve_attempt(db, key, str(principal.user.id), bucket="provision-user", limit=30)
     if data.role not in (Role.SHOP_ADMIN, Role.SHOP_STAFF):
         raise HTTPException(422, "Role must be SHOP_ADMIN or SHOP_STAFF")
     shop = db.get(Shop, data.shop_id)

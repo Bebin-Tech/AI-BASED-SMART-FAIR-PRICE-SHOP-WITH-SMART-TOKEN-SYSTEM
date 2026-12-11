@@ -35,7 +35,8 @@ export function PhonePage() {
         await signIn('firebase', { id_token: token })
       }
     } catch (failure) {
-      if (!confirm) setError('smsError')
+      if (failure.response?.status === 429) setError('loginThrottled')
+      else if (!confirm) setError('smsError')
       else if (['auth/invalid-verification-code', 'auth/code-expired', 'auth/session-expired'].includes(failure.code)) setError('invalidCode')
       else setError('unavailable')
     } finally {

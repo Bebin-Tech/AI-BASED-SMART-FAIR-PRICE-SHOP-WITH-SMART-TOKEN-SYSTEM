@@ -215,3 +215,42 @@ def test_login_throttle_is_shared_and_resets(client, monkeypatch):
     assert client.post(endpoint, json=credentials("separate@example.com")).status_code == 401
     clock[0] += login_throttle.WINDOW_SECONDS
     assert client.post(endpoint, json=invalid).status_code == 401
+
+
+def test_registration_throttle_counts_duplicate_requests(client, monkeypatch):
+    from app.services import login_throttle
+
+    monkeypatch.setattr(login_throttle, "time", lambda: 30010)
+    endpoint = "/api/v1/auth/register"
+    payload = credentials("new-limited@example.com")
+    assert client.post(endpoint, json=payload).status_code == 201
+    for _ in range(3):
+        assert client.post(endpoint, json=payload).status_code == 409
+    blocked = client.post(endpoint, json=payload)
+    assert blocked.status_code == 429 and blocked.headers["retry-after"] == "290"
+
+    # Forwarding headers from local clients must not create a different rate-limit bucket.
+    for index in range(7):
+        assert client.post(endpoint, json=credentials(f"fresh-{index}@example.com")).status_code == 201
+    blocked = client.post(endpoint, json=credentials("fresh-last@example.com"),
+                          headers={"x-vercel-forwarded-for": "192.0.2.7"})
+    assert blocked.status_code == 429
+
+
+def test_refresh_and_firebase_exchange_have_independent_client_limits(client, monkeypatch):
+    from app.services import login_throttle
+
+    monkeypatch.setattr(login_throttle, "time", lambda: 30010)
+    def reject_identity(*args):
+        raise PhoneIdentityRejected()
+
+    monkeypatch.setattr(auth, "verify_phone_identity", reject_identity)
+    firebase = "/api/v1/auth/firebase"
+    refresh = "/api/v1/auth/refresh"
+    for _ in range(30):
+        assert client.post(firebase, json={"id_token": "test-token"}).status_code == 401
+    assert client.post(firebase, json={"id_token": "test-token"}).status_code == 429
+
+    for _ in range(120):
+        assert client.post(refresh).status_code == 401
+    assert client.post(refresh).status_code == 429
