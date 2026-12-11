@@ -1,10 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, select, update
 
 from app.api.customer import Customer, Offset, PageSize
 from app.api.dependencies import Current, DB, Principal, active_assignment, require_roles
@@ -30,7 +30,7 @@ class NotificationView(BaseModel):
 
 class ComplaintInput(BaseModel):
     shop_id: UUID
-    category: ComplaintCategory
+    category: ComplaintCategory | None = None
     subject: Subject
     description: Message
 
@@ -38,6 +38,10 @@ class ComplaintInput(BaseModel):
 class ComplaintUpdate(BaseModel):
     status: ComplaintStatus
     message: Message
+
+
+class CategoryOverride(BaseModel):
+    category: ComplaintCategory
 
 
 class ResponseView(BaseModel):
@@ -56,6 +60,8 @@ class ComplaintSummary(BaseModel):
     category: ComplaintCategory
     status: ComplaintStatus
     created_at: datetime
+    suggested_category: ComplaintCategory | None = None
+    escalated: bool = False
 
 
 class ComplaintDetail(ComplaintSummary):
@@ -115,17 +121,36 @@ def visible_complaints(principal: Principal):
     return query
 
 
+ACTIVE_COMPLAINTS = (ComplaintStatus.OPEN, ComplaintStatus.IN_REVIEW)
+ESCALATION_AGE = timedelta(hours=72)
+
+
+def overdue(now: datetime):
+    return and_(Complaint.status.in_(ACTIVE_COMPLAINTS), Complaint.created_at <= now - ESCALATION_AGE)
+
+
+def aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 def summary(row: Complaint, shop_name: str) -> ComplaintSummary:
     return ComplaintSummary(id=row.id, shop_id=row.shop_id, shop_name=shop_name, subject=row.subject,
-        category=row.category, status=row.status, created_at=row.created_at)
+        category=row.category, status=row.status, created_at=row.created_at, suggested_category=row.suggested_category,
+        escalated=row.status in ACTIVE_COMPLAINTS and aware(row.created_at) <= datetime.now(UTC) - ESCALATION_AGE)
 
 
-def complaint_page(db: DB, principal: Principal, limit: int, offset: int, status, shop_id=None) -> ComplaintPage:
+def complaint_page(db: DB, principal: Principal, limit: int, offset: int, status, shop_id=None,
+                   escalated=False) -> ComplaintPage:
     query = visible_complaints(principal)
     if status:
         query = query.where(Complaint.status == status)
     if shop_id:
         query = query.where(Complaint.shop_id == shop_id)
+    priority = overdue(datetime.now(UTC))
+    if escalated:
+        query = query.where(priority)
+    if principal.user.role != Role.CUSTOMER:
+        query = query.order_by(priority.desc())
     rows = db.execute(query.order_by(Complaint.created_at.desc(), Complaint.id.desc()).offset(offset).limit(limit + 1)).all()
     return ComplaintPage(items=[summary(*row) for row in rows[:limit]], has_more=len(rows) > limit)
 
@@ -157,7 +182,12 @@ def submit_complaint(data: ComplaintInput, customer: Customer, db: DB, response:
     shop = db.get(Shop, data.shop_id)
     if shop is None or not shop.is_active:
         raise HTTPException(404, "Shop not found")
-    row = Complaint(**data.model_dump(), customer_id=customer.user.id, status=ComplaintStatus.OPEN)
+    from app.ai.complaint_model import suggest_category
+
+    suggested = suggest_category(f"{data.subject} {data.description}")
+    row = Complaint(**data.model_dump(exclude={"category"}), customer_id=customer.user.id,
+                    category=data.category or suggested or ComplaintCategory.OTHER,
+                    suggested_category=suggested, status=ComplaintStatus.OPEN)
     db.add(row)
     db.flush()
     db.add(AuditLog(actor_id=customer.user.id, target_id=row.id, action="complaint.submitted"))
@@ -174,15 +204,50 @@ def customer_complaint(complaint_id: UUID, customer: Customer, db: DB, response:
 
 @router.get("/admin/complaints")
 def administrative_complaints(admin: ComplaintAdmin, db: DB, response: Response, limit: PageSize = 20,
-    offset: Offset = 0, status: ComplaintStatus | None = None, shop_id: UUID | None = None) -> ComplaintPage:
+    offset: Offset = 0, status: ComplaintStatus | None = None, shop_id: UUID | None = None,
+    escalated: bool = False) -> ComplaintPage:
     no_store(response)
-    return complaint_page(db, admin, limit, offset, status, shop_id)
+    return complaint_page(db, admin, limit, offset, status, shop_id, escalated)
+
+
+@router.get("/admin/complaints/analytics")
+def complaint_analytics(admin: ComplaintAdmin, db: DB, response: Response):
+    no_store(response)
+    now = datetime.now(UTC)
+    counts = visible_complaints(admin).with_only_columns(
+        Complaint.category, Complaint.status, func.count().label("total")
+    ).where(Complaint.created_at >= now - timedelta(days=30)).group_by(Complaint.category, Complaint.status)
+    escalations = visible_complaints(admin).with_only_columns(func.count()).where(overdue(now))
+    first_resolution = select(ComplaintResponse.complaint_id, func.min(ComplaintResponse.created_at).label("at")).where(
+        ComplaintResponse.status == ComplaintStatus.RESOLVED
+    ).group_by(ComplaintResponse.complaint_id).subquery()
+    times = visible_complaints(admin).with_only_columns(Complaint.created_at, first_resolution.c.at).join(
+        first_resolution, first_resolution.c.complaint_id == Complaint.id
+    ).where(Complaint.created_at >= now - timedelta(days=30))
+    hours = [(aware(at) - aware(created)).total_seconds() / 3600 for created, at in db.execute(times)]
+    return {"window_days": 30, "escalation_hours": 72, "escalated": db.scalar(escalations),
+            "counts": [dict(row) for row in db.execute(counts).mappings()],
+            "average_first_resolution_hours": round(sum(hours) / len(hours), 1) if hours else None,
+            "resolution_samples": len(hours)}
 
 
 @router.get("/admin/complaints/{complaint_id}")
 def administrative_complaint(complaint_id: UUID, admin: ComplaintAdmin, db: DB, response: Response) -> ComplaintDetail:
     no_store(response)
     return detail(db, *find_complaint(complaint_id, admin, db))
+
+
+@router.post("/admin/complaints/{complaint_id}/category")
+def override_category(complaint_id: UUID, data: CategoryOverride, admin: ComplaintAdmin, db: DB,
+                      response: Response) -> ComplaintDetail:
+    no_store(response)
+    row, shop_name = find_complaint(complaint_id, admin, db, lock=True)
+    if row.category != data.category:
+        row.category = data.category
+        db.add(AuditLog(actor_id=admin.user.id, target_id=row.id, action=f"complaint.category.{data.category.value}"))
+    result = detail(db, row, shop_name)
+    db.commit()
+    return result
 
 
 TRANSITIONS = {

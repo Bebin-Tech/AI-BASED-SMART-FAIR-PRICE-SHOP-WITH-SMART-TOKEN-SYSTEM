@@ -103,7 +103,8 @@ def main():
     predictions = "--predictions" in args
     audit = "--audit" in args
     household = "--household" in args
-    if sum((recheck, flow, predictions, audit, household)) > 1:
+    complaints = "--complaints" in args
+    if sum((recheck, flow, predictions, audit, household, complaints)) > 1:
         raise SystemExit("Choose one test mode")
     if household:
         flow = True
@@ -130,6 +131,8 @@ def main():
             if predictions and label not in {"FORECAST", "BOOKING"}:
                 continue
             if audit and label != "GOVERNMENT":
+                continue
+            if complaints and label != "ENGAGEMENT":
                 continue
             if recheck and label not in {"OPERATIONS", "QUEUE", "GOVERNMENT"}:
                 continue
@@ -158,7 +161,7 @@ def main():
                         db.add(MonthlyEntitlement(ration_card_id=card.id, commodity_id=UUID(fixture["rice"]),
                             month=service_today(datetime.now(UTC)).replace(day=1), allocated_quantity=Decimal(8)))
                         fixture["household_card"] = str(card.id)
-        if not flow and not predictions and not audit:
+        if not flow and not predictions and not audit and not complaints:
             cleanup.append((with_session, (clean_profile_fixture, engine, run)))
             fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
             env["FPS_E2E_LIVE_CREDENTIALS"] = json.dumps({
@@ -176,7 +179,10 @@ def main():
             pattern = r"\blive Phase (?:5|10)\b"
         if audit:
             pattern = r"\blive government risk review\b"
-        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions", "--audit", "--household"}]
+        if complaints:
+            pattern = r"\blive Phase 11\b"
+        modes = {"--recheck", "--flow", "--predictions", "--audit", "--household", "--complaints"}
+        additional = [argument for argument in args if argument not in modes]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
              "--timeout=65000", "--workers=1" if recheck or flow else "--workers=2", *additional],

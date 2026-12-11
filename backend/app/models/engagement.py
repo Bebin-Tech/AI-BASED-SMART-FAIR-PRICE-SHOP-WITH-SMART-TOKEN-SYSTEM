@@ -49,6 +49,7 @@ class Complaint(CreatedAt, Base):
     customer_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     shop_id: Mapped[UUID] = mapped_column(ForeignKey("ration_shops.id"))
     category: Mapped[ComplaintCategory] = mapped_column(Enum(ComplaintCategory, native_enum=False, create_constraint=True))
+    suggested_category: Mapped[str | None] = mapped_column(String(16))
     subject: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[ComplaintStatus] = mapped_column(Enum(ComplaintStatus, native_enum=False, create_constraint=True))

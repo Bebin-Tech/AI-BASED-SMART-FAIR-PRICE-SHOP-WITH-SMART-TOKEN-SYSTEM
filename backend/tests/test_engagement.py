@@ -77,3 +77,40 @@ def test_complaint_ownership_admin_scope_and_response_lifecycle(fixture):
     assert len(alerts) == 3
     assert {item["kind"] for item in alerts} == {"complaint_updated"}
     assert {item["target_id"] for item in alerts} == {complaint["id"]}
+
+def test_complaint_auto_triage_scope_overdue_and_analytics(fixture):
+    from datetime import UTC
+    from uuid import UUID
+    from sqlalchemy.orm import Session
+    from app.ai.complaint_model import suggest_category
+    from app.models.engagement import Complaint
+
+    client, shop, _, _, _ = fixture
+    owner = bearer(client, "triagecustomer", register=True, card=False)
+    admin = bearer(client, "admin")
+    outsider = bearer(client, "other")
+    body = {"shop_id": shop, "subject": "Rice wheat sugar out of stock", "description": "Commodity shortage"}
+    assert suggest_category("அரிசி சர்க்கரை பருப்பு இருப்பு இல்லை") == "STOCK"
+    assert suggest_category("123456789") is None
+    result = client.post(CUSTOMER, headers=owner, json=body)
+    assert result.status_code == 201, result.text
+    assert result.json()["category"] == result.json()["suggested_category"] == "STOCK"
+    complaint_id = result.json()["id"]
+    path = f"{ADMIN}/{complaint_id}"
+    with Session(client.app.state.engine) as db, db.begin():
+        db.get(Complaint, UUID(complaint_id)).created_at = datetime.now(UTC) - timedelta(days=4)
+    assert client.get(ADMIN, headers=admin, params={"escalated": True}).json()["items"][0]["escalated"]
+    assert client.get(ADMIN, headers=outsider, params={"escalated": True}).json()["items"] == []
+    assert client.post(path + "/category", headers=outsider, json={"category": "SERVICE"}).status_code == 404
+    assert client.post(path + "/category", headers=owner, json={"category": "SERVICE"}).status_code == 403
+    review = client.post(path + "/category", headers=admin, json={"category": "SERVICE"}).json()
+    assert (review["category"], review["suggested_category"]) == ("SERVICE", "STOCK")
+    assert client.get(ADMIN + "/analytics", headers=admin).json()["escalated"] == 1
+    assert client.post(path + "/responses", headers=admin,
+                       json={"status": "RESOLVED", "message": "Stock restored"}).status_code == 201
+    analytics = client.get(ADMIN + "/analytics", headers=admin).json()
+    assert analytics["escalated"] == 0
+    assert analytics["counts"] == [{"category": "SERVICE", "status": "RESOLVED", "total": 1}]
+    assert analytics["resolution_samples"] == 1
+    assert analytics["average_first_resolution_hours"] >= 96
+    assert client.get(ADMIN + "/analytics", headers=outsider).json()["resolution_samples"] == 0

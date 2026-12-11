@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 
 from sqlalchemy import delete, select
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import load_settings
 from app.core.security import passwords
 from app.database.connection import build_engine
-from app.models.engagement import Complaint, ComplaintResponse, Notification
+from app.models.engagement import Complaint, ComplaintCategory, ComplaintResponse, ComplaintStatus, Notification
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 
 
@@ -31,6 +32,10 @@ def prepare(db, run):
         db.flush()
         if role == Role.SHOP_ADMIN:
             db.add(ShopAssignment(shop_id=shop.id, user_id=user.id))
+        else:
+            db.add(Complaint(shop_id=shop.id, customer_id=user.id, category=ComplaintCategory.SERVICE,
+                subject="Overdue test complaint", description="Earlier service issue", status=ComplaintStatus.OPEN,
+                created_at=datetime.now(UTC) - timedelta(days=4)))
         data[name] = {"email": email, "password": password}
     return data
 

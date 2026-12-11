@@ -90,24 +90,42 @@ export function ComplaintsPage({ admin = false }) {
   const { t } = useLanguage()
   const [page, change] = useState(0)
   const [status, setStatus] = useState('')
+  const [escalated, setEscalated] = useState(false)
   const query = new URLSearchParams({ limit, offset: page * limit })
   if (status) query.set('status', status)
+  if (escalated) query.set('escalated', 'true')
   const list = useResourceQuery(`/${admin ? 'admin' : 'customer'}/complaints?${query}`, readBooking)
+  const analytics = useResourceQuery(admin ? '/admin/complaints/analytics' : null, readBooking)
   return <Panel>
     <PageHeader title={t('complaints')}>{!admin && <ButtonLink variant="primary" to="new">{t('newComplaint')}</ButtonLink>}</PageHeader>
+    {admin && <details className="section-top">
+      <summary>Resolution analytics</summary>
+      <LoadState resource={analytics} />
+      {analytics.data && <>
+        <p>Last {analytics.data.window_days} days · Average time to first resolution: {analytics.data.average_first_resolution_hours ?? '—'} hours ({analytics.data.resolution_samples} resolved complaints)</p>
+        <p>{analytics.data.escalated} overdue complaints across all dates</p>
+        <ul className="service-records">
+          {analytics.data.counts.map(row => <li key={row.category + row.status}>
+            {t(`category_${row.category}`)} · {t(`complaint_${row.status}`)} · {row.total}
+          </li>)}
+        </ul>
+      </>}
+    </details>}
     <div className="operator-filters"><div>
       <label htmlFor="complaint-filter">{t('complaintStatus')}</label>
       <select id="complaint-filter" value={status} onChange={event => { setStatus(event.target.value); change(0) }}>
         <option value="">{t('allComplaintStatuses')}</option>
         {Object.keys(transitions).map(key => <option key={key} value={key}>{t(`complaint_${key}`)}</option>)}
       </select>
-    </div></div>
+    </div>{admin && <label><input type="checkbox" checked={escalated}
+      onChange={event => { setEscalated(event.target.checked); change(0) }} /> Overdue escalations only</label>}</div>
     <LoadState resource={list} />
     {list.data && !list.data.items.length && <EmptyState>{t('noComplaints')}</EmptyState>}
     <ul className="service-records">{list.data?.items.map(item => <li key={item.id}>
       <div><h2><ButtonLink variant="record-link" to={item.id}>{item.subject}</ButtonLink></h2>
         <div className="record-meta">{item.shop_name}<RecordTime value={item.created_at} /></div></div>
       <ComplaintStatus value={item.status} />
+      {admin && item.escalated && <StatusBadge tone="attention">Escalated · overdue</StatusBadge>}
     </li>)}</ul>
     <Pager {...{ page, change }} more={list.data?.has_more} />
   </Panel>
@@ -122,7 +140,8 @@ export function SubmitComplaintPage() {
   const action = useWrite()
   function submit(event) {
     event.preventDefault()
-    action.run('/customer/complaints', Object.fromEntries(new FormData(event.currentTarget)),
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    action.run('/customer/complaints', { ...data, category: data.category || null },
       item => navigate(`../${item.id}`, { relative: 'path' }))
   }
   return <Panel>
@@ -138,7 +157,8 @@ export function SubmitComplaintPage() {
         {shops.data?.items.map(shop => <option key={shop.id} value={shop.id}>{shop.name} · {shop.code}</option>)}
       </select>
       <label htmlFor="complaint-category">{t('complaintCategory')}</label>
-      <select id="complaint-category" required name="category">
+      <select id="complaint-category" name="category">
+        <option value="">Automatic categorization</option>
         {categories.map(key => <option key={key} value={key}>{t(`category_${key}`)}</option>)}
       </select>
       <label htmlFor="complaint-subject">{t('complaintSubject')}</label>
@@ -149,6 +169,23 @@ export function SubmitComplaintPage() {
       <ResultError error={action.error} />
     </form>
   </Panel>
+}
+
+function CategoryForm({ path, item, refresh }) {
+  const { t } = useLanguage()
+  const action = useWrite()
+  const [category, setCategory] = useState(item.category)
+  return <form className="auth-form customer-form service-form" onSubmit={event => {
+    event.preventDefault()
+    action.run(path + '/category', { category }, refresh)
+  }}>
+    <label htmlFor="override-category">Override category</label>
+    <select id="override-category" value={category} onChange={event => setCategory(event.target.value)}>
+      {categories.map(key => <option key={key} value={key}>{t(`category_${key}`)}</option>)}
+    </select>
+    <Button type="submit" variant="secondary" disabled={action.pending || category === item.category}>Save category</Button>
+    <ResultError error={action.error} />
+  </form>
 }
 
 function ReplyForm({ path, status, refresh }) {
@@ -184,6 +221,11 @@ export function ComplaintDetailPage({ admin = false }) {
     {item && <>
       <div className="record-meta"><ComplaintStatus value={item.status} />{item.shop_name} · {t(`category_${item.category}`)} <RecordTime value={item.created_at} /></div>
       <p className="record-message">{item.description}</p>
+      {admin && <>
+        {item.escalated && <p><StatusBadge tone="attention">Escalated · overdue</StatusBadge></p>}
+        <p>Original AI suggestion: {item.suggested_category ? t(`category_${item.suggested_category}`) : 'No suggestion recorded'}</p>
+        <CategoryForm key={item.category} path={path} item={item} refresh={resource.retry} />
+      </>}
       <ComplaintTimeline responses={item.responses} />
       {admin && transitions[item.status].length > 0 && <ReplyForm key={item.status} path={path} status={item.status} refresh={resource.retry} />}
     </>}
