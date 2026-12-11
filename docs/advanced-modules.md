@@ -18,3 +18,9 @@ The map uses 38 Tamil Nadu districts from [geoBoundaries India ADM2, boundary IN
 When a customer leaves the category on Automatic, a local bilingual TF-IDF classifier suggests a category from curated Tamil and English examples. It abstains on weak or ambiguous matches, which enter the Other category. The original suggestion is retained separately. A customer can choose a category during submission and an authorized administrator can override it later, with the change recorded in the audit log.
 
 Open and in-review complaints enter the overdue queue after 72 hours from submission. The threshold applies when the queue is read and cases are prioritized for shop admins and government admins within their existing scope. The analytics panel groups cases filed in the last 30 days by current category and status. Average time to first resolution uses the first recorded resolution response. The overdue total includes active cases from earlier dates as well. Classifier accuracy on production complaint text has not been measured.
+
+## SmartRation Assistant
+
+The assistant classifies one question at a time into token, stock, entitlement, or shop intent using a local Tamil and English TF-IDF model and curated examples. Answers come from fixed guidance or authorized database reads. The public page offers general guidance. A signed-in customer can view their own recent tokens and monthly allocation or look up an active shop and its current recorded stock. Unclear questions return a prompt to try a supported topic.
+
+Microphone input uses the browser's speech recognition service. Customers review the transcript before submitting it. Reading answers aloud uses a matching on-device voice when available. Text input and output are available independently of browser voice support. Classifier accuracy on production questions and physical microphone performance have not been measured.

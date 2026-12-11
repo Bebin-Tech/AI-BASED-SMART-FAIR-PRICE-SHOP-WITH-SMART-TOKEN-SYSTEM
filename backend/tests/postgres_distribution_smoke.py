@@ -155,6 +155,7 @@ def prepare(engine, run):
         "rice": rice["id"], "rice_name": rice["name"], "government": accounts["government"],
         "admin": accounts["admin"], "staff": accounts["staff"], "customer": accounts["customer"],
         "representative": accounts["racecustomer"], "representative_id": str(users["racecustomer"]),
+        "assistant_shop_code": race_shop.code,
     }))
 
 

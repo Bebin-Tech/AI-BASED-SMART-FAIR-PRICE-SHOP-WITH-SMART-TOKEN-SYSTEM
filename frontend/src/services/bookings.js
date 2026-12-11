@@ -2,7 +2,7 @@ import axios from 'axios'
 import { saveBlob } from '../utils/download'
 
 const api = axios.create({ baseURL: '/api/v1', timeout: 10000 })
-const config = (token, signal) => ({ signal, headers: { Authorization: `Bearer ${token}` } })
+const config = (token, signal) => ({ signal, headers: token ? { Authorization: `Bearer ${token}` } : {} })
 
 export async function readBooking(token, path, signal) {
   const { data } = await api.get(path, config(token, signal))

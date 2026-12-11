@@ -16,6 +16,7 @@ import { readBooking } from '../services/bookings'
 const navIcons = {
   audit: ClipboardList,
   intelligence: ChartColumnIncreasing,
+  rationAssistant: ClipboardList,
   household: UsersRound,
   portal: House, account: UserRound, notifications: Bell, complaints: ClipboardPen,
   access: Store, shopCustomers: UsersRound, shopBookings: CalendarDays, verifyToken: ScanLine,
@@ -97,6 +98,7 @@ export function PortalLayout() {
   if (role === 'CUSTOMER') services.push(
     ['/wallet', 'rationWallet'],
     ['/household', 'household'],
+    ['/assistant', 'rationAssistant'],
     ['/profile', 'customerProfile'], ['/ration-card', 'rationCard'], ['/shops', 'findShops'],
     ['/entitlements', 'entitlements'], ['/bookings', 'bookings'], ['/distributions', 'distributions'],
   )

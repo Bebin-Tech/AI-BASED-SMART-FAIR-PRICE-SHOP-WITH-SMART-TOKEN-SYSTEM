@@ -7,6 +7,7 @@
     { "source": "/portal/:path*", "destination": "/index.html" },
     { "source": "/sign-in/:path*", "destination": "/index.html" },
     { "source": "/register", "destination": "/index.html" },
+    { "source": "/assistant", "destination": "/index.html" },
     { "source": "/status", "destination": "/index.html" }
   ]
 }

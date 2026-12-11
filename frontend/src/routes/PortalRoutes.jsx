@@ -26,6 +26,7 @@ import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaint
 import { rolePaths, shopRoles } from './roles'
 import { AuditPage } from '../pages/government/AuditPage'
 import { HouseholdPage } from '../pages/customer/HouseholdPage'
+import { AssistantPage } from '../pages/customer/AssistantPage'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
@@ -103,6 +104,7 @@ export function PortalRoutes() {
         </Route>
       </Route>
       <Route path="/status" element={<ServiceStatus standalone />} />
+      <Route path="/assistant" element={<AssistantPage />} />
       {Object.entries(rolePaths).map(([role, path]) => (
         <Route path={path} key={role} element={<RoleGuard role={role} />}>
           <Route element={<PortalLayout key={role} />}>
@@ -139,6 +141,7 @@ export function PortalRoutes() {
             {role === 'CUSTOMER' && (
               <>
                 <Route path="household" element={<HouseholdPage />} />
+                <Route path="assistant" element={<AssistantPage personal />} />
                 <Route path="wallet" element={<div className="grid gap-6">
                   <h1>{t('rationWallet')}</h1>
                   <EntitlementsPage embedded />

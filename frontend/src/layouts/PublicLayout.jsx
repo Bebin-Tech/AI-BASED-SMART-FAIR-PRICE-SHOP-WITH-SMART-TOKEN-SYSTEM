@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useLanguage } from '../context/language'
@@ -9,7 +9,9 @@ export function PublicLayout() {
     <div className="public-page">
       <a className="skip-link" href="#main">{t('skip')}</a>
       <header className="public-header">
-        <div className="header-content"><Brand /><LanguageSwitch /></div>
+        <div className="header-content"><Brand /><div className="header-actions">
+          <Link to="/assistant">{t('rationAssistant')}</Link><LanguageSwitch />
+        </div></div>
       </header>
       <main className="public-main" id="main">
         <section className="welcome-panel" aria-labelledby="welcome">

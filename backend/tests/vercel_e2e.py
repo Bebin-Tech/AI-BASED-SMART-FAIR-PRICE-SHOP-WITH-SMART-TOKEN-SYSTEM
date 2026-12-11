@@ -104,9 +104,10 @@ def main():
     audit = "--audit" in args
     household = "--household" in args
     complaints = "--complaints" in args
-    if sum((recheck, flow, predictions, audit, household, complaints)) > 1:
+    assistant = "--assistant" in args
+    if sum((recheck, flow, predictions, audit, household, complaints, assistant)) > 1:
         raise SystemExit("Choose one test mode")
-    if household:
+    if household or assistant:
         flow = True
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_UNPOOLED"]
     engine = build_engine(load_settings().database_url)
@@ -181,7 +182,9 @@ def main():
             pattern = r"\blive government risk review\b"
         if complaints:
             pattern = r"\blive Phase 11\b"
-        modes = {"--recheck", "--flow", "--predictions", "--audit", "--household", "--complaints"}
+        if assistant:
+            pattern = r"\blive assistant\b"
+        modes = {"--recheck", "--flow", "--predictions", "--audit", "--household", "--complaints", "--assistant"}
         additional = [argument for argument in args if argument not in modes]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
