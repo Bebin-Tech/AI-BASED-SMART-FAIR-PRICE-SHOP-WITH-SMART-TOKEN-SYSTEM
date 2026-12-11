@@ -4,6 +4,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
+import { usePreferences } from '../../context/preferences'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
 import { OperatorShop } from '../../layouts/OperatorShop'
 import { readBooking } from '../../services/bookings'
@@ -154,15 +155,16 @@ function CommodityProjection({ row }) {
 
 function StockUtilization({ history, unit }) {
   const { t, language } = useLanguage()
+  const { lowData } = usePreferences()
   const format = value => quantityText(value, unit, language, t)
   return (
     <section aria-labelledby="stock-utilization-title">
       <h2 className="section-top" id="stock-utilization-title">{t('monthlyUtilization')}</h2>
       {!history.length ? <p>{t('noStockHistory')}</p> : (
         <>
-          <Suspense fallback={<p role="status">{t('working')}</p>}>
+          {!lowData && <Suspense fallback={<p role="status">{t('working')}</p>}>
             <StockHistoryChart history={history} unit={unit} />
-          </Suspense>
+          </Suspense>}
           <DataTable label={t('monthlyUtilization')} dense>
               <thead><tr><th scope="col">{t('calendarMonth')}</th><th scope="col">{t('openingStock')}</th>
                 <th scope="col">{t('INCOMING')}</th><th scope="col">{t('ADJUSTMENT')}</th>

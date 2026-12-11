@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Button, ButtonLink, EmptyState, PageHeader, Panel } from '../../components/ui'
 import { useAuth } from '../../context/auth'
 import { useLanguage } from '../../context/language'
+import { usePreferences } from '../../context/preferences'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
 import { downloadBookingReport, readBooking } from '../../services/bookings'
 import { LoadState } from '../customer/CustomerRecords'
@@ -65,10 +66,11 @@ function Measures({ values, number }) {
 
 function Trends({ data, locale, number }) {
   const { t } = useLanguage()
+  const { lowData } = usePreferences()
   const month = new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' })
   const history = data.map(point => ({ ...point, period: month.format(new Date(point.month)) }))
   return <ChartCard title={t('governmentMonthlyActivity')}>
-    <div className="government-chart">
+    {!lowData && <div className="government-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={history}>
           <CartesianGrid vertical={false} stroke="#d3dce6" />
@@ -81,8 +83,8 @@ function Trends({ data, locale, number }) {
           <Bar dataKey="customers" fill="#ac6918" name={t('governmentCustomersWithBookings')} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
-    </div>
-    <details><summary>{t('governmentChartData')}</summary>
+    </div>}
+    <details open={lowData || undefined}><summary>{t('governmentChartData')}</summary>
       <div className="record-table"><table aria-label={t('governmentMonthlyActivity')}>
         <thead><tr><th scope="col">{t('governmentMonth')}</th><th scope="col">{t('government_bookings')}</th>
           <th scope="col">{t('government_distributions')}</th><th scope="col">{t('governmentCustomersWithBookings')}</th></tr></thead>

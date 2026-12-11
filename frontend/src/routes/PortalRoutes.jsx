@@ -27,6 +27,7 @@ import { rolePaths, shopRoles } from './roles'
 import { AuditPage } from '../pages/government/AuditPage'
 import { HouseholdPage } from '../pages/customer/HouseholdPage'
 import { AssistantPage } from '../pages/customer/AssistantPage'
+import { PreferencesPage } from '../pages/PreferencesPage'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
@@ -73,6 +74,7 @@ export function PortalRoutes() {
   const { t } = useLanguage()
 
   const { pathname } = useLocation()
+  if (pathname === '/preferences') return <PreferencesPage />
   if (DesignSystem && pathname === '/design-system') {
     return <Suspense fallback={<p role="status">{t('working')}</p>}><DesignSystem /></Suspense>
   }

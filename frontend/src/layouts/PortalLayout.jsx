@@ -9,6 +9,7 @@ import { LanguageSwitch } from '../components/LanguageSwitch'
 import { Button } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { useLanguage } from '../context/language'
+import { usePreferences } from '../context/preferences'
 import { OperatorShopProvider } from '../context/operatorShop'
 import { rolePaths, shopRoles } from '../routes/roles'
 import { readBooking } from '../services/bookings'
@@ -30,23 +31,27 @@ function NotificationLink({ root }) {
   const { t } = useLanguage()
   const { pathname } = useLocation()
   const [count, setCount] = useState(0)
+  const { lowData } = usePreferences()
   useEffect(() => {
     const controller = new AbortController()
     function refresh() {
+      if (lowData && document.hidden) return
       authorized(token => readBooking(token, '/notifications/unread-count', controller.signal)).then(
         result => { if (!controller.signal.aborted && Number.isInteger(result?.count)) setCount(result.count) },
         () => {},
       )
     }
     refresh()
-    const timer = window.setInterval(refresh, 30_000)
+    const timer = window.setInterval(refresh, lowData ? 120_000 : 30_000)
+    if (lowData) document.addEventListener('visibilitychange', refresh)
     window.addEventListener('notifications-read', refresh)
     return () => {
       controller.abort()
       window.clearInterval(timer)
       window.removeEventListener('notifications-read', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
-  }, [authorized, pathname])
+  }, [authorized, pathname, lowData])
   return <Link className="secondary inbox-link" to={`${root}/notifications`}>
     <Bell size={20} strokeWidth={1.75} aria-hidden="true" />{t('notifications')}{count > 0 && <span className="unread-count">{count > 99 ? '99+' : count}</span>}
   </Link>
@@ -57,7 +62,9 @@ export function PortalLayout() {
   const { t } = useLanguage()
   const { pathname } = useLocation()
   const [compact, setCompact] = useState(null)
-  const reduced = useReducedMotion()
+  const prefersReducedMotion = useReducedMotion()
+  const { lowData } = usePreferences()
+  const reduced = prefersReducedMotion || lowData
   const [openAt, setOpenAt] = useState(null)
   const sidebar = useRef(null)
   const menuButton = useRef(null)
@@ -123,6 +130,7 @@ export function PortalLayout() {
           {!customer && role !== 'SHOP_STAFF' && <CommandPalette root={root} items={[...services, ...support]} />}
           <NotificationLink root={root} />
           <LanguageSwitch />
+          <Link to="/preferences">{t('accessibilitySettings')}</Link>
           <ProfileMenu root={root} customer={customer} />
           <Button type="button" variant="secondary" disabled={pending} onClick={logout}>{t(pending ? 'signingOut' : 'signOut')}</Button>
         </div>

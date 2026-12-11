@@ -24,3 +24,9 @@ Open and in-review complaints enter the overdue queue after 72 hours from submis
 The assistant classifies one question at a time into token, stock, entitlement, or shop intent using a local Tamil and English TF-IDF model and curated examples. Answers come from fixed guidance or authorized database reads. The public page offers general guidance. A signed-in customer can view their own recent tokens and monthly allocation or look up an active shop and its current recorded stock. Unclear questions return a prompt to try a supported topic.
 
 Microphone input uses the browser's speech recognition service. Customers review the transcript before submitting it. Reading answers aloud uses a matching on-device voice when available. Text input and output are available independently of browser voice support. Classifier accuracy on production questions and physical microphone performance have not been measured.
+
+## Installable app and accessibility
+
+Accessibility settings are available before and after sign-in. The selected language, 125% large text option and low-bandwidth preference are saved on this browser. Low-bandwidth mode omits the interactive map and charts while keeping data tables, slows background notification checks, and reduces motion. Booking, stock updates and other transactions still use the online APIs.
+
+Install SmartRation through its settings page when the browser offers an installation prompt, or from the browser menu. On iPhone, use Add to Home Screen from the Share menu. The service worker caches a bilingual offline notice and a bounded set of public build assets. Account pages are fetched from the network, and authenticated API data and receipts are excluded from the offline cache.

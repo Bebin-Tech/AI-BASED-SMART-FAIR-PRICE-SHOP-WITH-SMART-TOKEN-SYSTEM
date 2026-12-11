@@ -10,7 +10,8 @@ export function PublicLayout() {
       <a className="skip-link" href="#main">{t('skip')}</a>
       <header className="public-header">
         <div className="header-content"><Brand /><div className="header-actions">
-          <Link to="/assistant">{t('rationAssistant')}</Link><LanguageSwitch />
+          <Link to="/assistant">{t('rationAssistant')}</Link>
+          <Link to="/preferences">{t('accessibilitySettings')}</Link><LanguageSwitch />
         </div></div>
       </header>
       <main className="public-main" id="main">
