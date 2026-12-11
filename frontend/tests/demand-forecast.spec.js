@@ -67,3 +67,47 @@ test('live Phase 10 · shop staff have no demand forecast route', async ({ page 
   await page.goto('/portal/shop-admin/forecast')
   await expect(page.getByRole('heading', { name: 'Access restricted', exact: true })).toBeVisible()
 })
+
+test('government map selection filters shop comparisons on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  const district = { id: 'chennai', name: 'Chennai' }
+  await page.route('**/api/v1/**', route => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/auth/refresh')) return route.fulfill({ json: { access_token: 'map-fixture' } })
+    if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { role: 'GOVERNMENT_ADMIN', shop_ids: [] } })
+    if (url.pathname.endsWith('/government/report-options')) return route.fulfill({ json: { districts: [district], shops: [] } })
+    if (url.pathname.endsWith('/government/overview')) return route.fulfill({ json: {
+      start: '2026-11-12', end: '2026-12-11', total_rows: 1,
+      items: [{ name: url.searchParams.has('district_id') ? 'Chennai test shop' : district.name, distributions: 7 }],
+    } })
+    return route.fulfill({ status: 404 })
+  })
+  await page.goto('/portal/government/intelligence')
+  const region = page.getByRole('button', { name: 'Chennai, 7 distributions' })
+  await region.focus()
+  await page.keyboard.press('Enter')
+  await expect(region).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('rowheader', { name: 'Chennai test shop' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('live Phase 10 · government intelligence compares distribution and downloads shortage data', async ({ page }) => {
+  test.skip(!fixture?.government, 'Requires a disposable PostgreSQL government forecast fixture')
+  await signIn(page, fixture.government, 'Government admin')
+  await page.getByRole('link', { name: 'Government intelligence' }).click()
+  await expect(page.locator('svg[aria-label="Tamil Nadu district map"] path')).toHaveCount(38)
+  await expect(page.getByRole('heading', { name: 'District comparison' })).toBeVisible()
+  await page.getByLabel('Comparison district').selectOption({ label: fixture.district_name })
+  await expect(page.getByRole('rowheader', { name: new RegExp(fixture.shop_name) })).toBeVisible()
+  const forecastShop = page.getByLabel('Forecast shop')
+  const option = forecastShop.locator('option').filter({ hasText: fixture.shop_name })
+  await expect(option).toHaveCount(1)
+  await forecastShop.selectOption(await option.getAttribute('value'))
+  const rice = page.getByRole('row').filter({ hasText: 'Forecast rice' })
+  await expect(rice).toContainText('13 kg')
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download shortage CSV' }).click()
+  const download = await pending
+  expect(download.suggestedFilename()).toMatch(/stock-forecast/)
+  expect(await download.failure()).toBeNull()
+})

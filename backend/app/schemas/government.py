@@ -15,6 +15,7 @@ class DirectoryEntry(BaseModel):
 class ShopOption(DirectoryEntry):
     code: str
     district_id: UUID
+    is_active: bool
 
 
 class ReportDirectory(BaseModel):

@@ -50,7 +50,7 @@ def prepare(engine, run):
     hashed = passwords.hash(password)
     accounts = {
         role: {"email": f"phase10-{run}-{role}@example.com", "password": password}
-        for role in ("admin", "staff", "customer")
+        for role in ("admin", "staff", "customer", "government")
     }
     with Session(engine, expire_on_commit=False) as db:
         district = District(name=f"Phase 10 fixture district {run}")
@@ -62,12 +62,13 @@ def prepare(engine, run):
         db.add_all([shop, rice, dal])
         db.flush()
         ids = {}
-        for label, role in (("admin", Role.SHOP_ADMIN), ("staff", Role.SHOP_STAFF), ("customer", Role.CUSTOMER)):
+        for label, role in (("admin", Role.SHOP_ADMIN), ("staff", Role.SHOP_STAFF), ("customer", Role.CUSTOMER),
+                            ("government", Role.GOVERNMENT_ADMIN)):
             user = User(email=accounts[label]["email"], password_hash=hashed, role=role)
             db.add(user)
             db.flush()
             ids[label] = user.id
-            if role != Role.CUSTOMER:
+            if role in (Role.SHOP_ADMIN, Role.SHOP_STAFF):
                 db.add(ShopAssignment(shop_id=shop.id, user_id=user.id))
         card = RationCard(user_id=ids["customer"], number_digest=token_hex(32), number_suffix="7562", household_size=2)
         db.add(card)
@@ -120,7 +121,8 @@ def prepare(engine, run):
     exported = request(f"{endpoint}.csv", token=token).decode("utf-8-sig")
     report = list(csv.DictReader(StringIO(exported)))
     assert report[1]["Recommended replenishment"] == "13.000"
-    print(json.dumps({"admin": accounts["admin"], "staff": accounts["staff"], "shop_name": shop.name}))
+    print(json.dumps({"admin": accounts["admin"], "staff": accounts["staff"], "government": accounts["government"],
+                      "shop_name": shop.name, "district_name": district.name}))
 
 
 def cleanup(engine, run):

@@ -6,3 +6,9 @@
 4. **Household representatives.** The ration card holder authorizes a separate active customer account using its account ID. The app limits grants to the registered household size minus the holder. Representatives can book and collect against the shared balance. The holder sees collection totals by account and representatives see their own collection records. Revocation cancels unconfirmed bookings and blocks subsequent QR verification and new distributions. This workflow records app authorization and shared allocations. Statutory eligibility and individual allocation rules require the applicable PDS policy and verified household data.
 5. **Government intelligence and complaints.** Extend the existing district and shop reports with demand, shortage and geographic comparisons. Add complaint classification with operator overrides, overdue escalation and resolution metrics. Publish aggregates through an approval workflow.
 6. **Bilingual assistant and accessibility.** Connect authenticated read-only tools to customer data. Evaluate Tamil and English answers and complaint classification on relevant examples. Add optional voice and text-size controls. Make the app installable and cache public assets without storing authenticated records offline.
+
+## Government intelligence
+
+The Government Intelligence view compares recorded distribution activity over the reporting API's default 30-day window. Selecting a district drills into its shops. The shop forecast uses the current entitlement month and the same recorded history as the existing forecasting module.
+
+The map uses 38 Tamil Nadu districts from [geoBoundaries India ADM2, boundary IND-ADM2-76128533, 2021](https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The bundled subset was projected and rounded for display. It is an adapted boundary data asset. Districts with other names remain selectable in the comparison list.

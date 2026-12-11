@@ -29,6 +29,7 @@ import { HouseholdPage } from '../pages/customer/HouseholdPage'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
+const GovernmentIntelligence = lazy(() => import('../pages/government/GovernmentIntelligence'))
 
 function MessagePage({ forbidden = false }) {
   const { session } = useAuth()
@@ -160,6 +161,9 @@ export function PortalRoutes() {
             {role === 'GOVERNMENT_ADMIN' && <Route path="commodities" element={<CommodityCatalogPage />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="wait-model" element={<WaitModelReport />} />}
             {role === 'GOVERNMENT_ADMIN' && <Route path="audit" element={<AuditPage />} />}
+            {role === 'GOVERNMENT_ADMIN' && <Route path="intelligence" element={
+              <Suspense fallback={<p role="status">{t('working')}</p>}><GovernmentIntelligence /></Suspense>
+            } />}
             <Route path="*" element={<MessagePage />} />
           </Route>
         </Route>

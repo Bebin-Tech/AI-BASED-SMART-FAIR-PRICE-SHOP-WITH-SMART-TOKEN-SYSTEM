@@ -40,7 +40,7 @@ def options(admin: Government, db: DB, response: Response) -> ReportDirectory:
         today=bookings.service_today(bookings.now_utc()),
         districts=[DirectoryEntry(**row) for row in db.execute(select(District.id, District.name)
             .order_by(District.name, District.id)).mappings()],
-        shops=[ShopOption(**row) for row in db.execute(select(Shop.id, Shop.name, Shop.code, Shop.district_id)
+        shops=[ShopOption(**row) for row in db.execute(select(Shop.id, Shop.name, Shop.code, Shop.district_id, Shop.is_active)
             .order_by(Shop.name, Shop.id)).mappings()],
         commodities=[DirectoryEntry(**row) for row in db.execute(select(Commodity.id, Commodity.name)
             .order_by(Commodity.name, Commodity.id)).mappings()],

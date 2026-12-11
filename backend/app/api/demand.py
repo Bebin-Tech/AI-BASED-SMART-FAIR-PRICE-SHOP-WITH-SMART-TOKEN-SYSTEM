@@ -49,6 +49,7 @@ def export_forecast(
             "Low stock threshold", "Low stock", "Distributed this month", "History months", "Forecast method",
             "Estimated monthly demand", "Expected remaining demand", "Projected shortage",
             "Recommended replenishment", "Estimated demand next month", "Validation MAE",
+            "Next-month shortage without new deliveries",
         ])
         yield "\ufeff" + buffer.getvalue()
         page_size = 100
@@ -69,8 +70,8 @@ def export_forecast(
                         item.distributed_this_month, item.contiguous_history_months,
                         *([projection.method, projection.monthly_demand, projection.expected_remaining,
                            projection.shortage_quantity, projection.recommended_replenishment,
-                           projection.next_month_demand, projection.mae]
-                          if projection else ["insufficient_history", "", "", "", "", "", ""]),
+                           projection.next_month_demand, projection.mae, projection.next_month_shortage_without_deliveries]
+                          if projection else ["insufficient_history", "", "", "", "", "", "", ""]),
                     ])
                 yield buffer.getvalue()
 
