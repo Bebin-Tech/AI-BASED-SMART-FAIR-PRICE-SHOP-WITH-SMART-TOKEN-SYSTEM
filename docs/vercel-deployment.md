@@ -67,6 +67,43 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 npx vercel env run --project smart-fair-price-shop-api --environment production -- backend/.venv/Scripts/python.exe backend/tests/vercel_layout.py
 ```
 
+## Rerun the monthly publication test on a Vercel preview
+
+1. Provision an empty disposable PostgreSQL database with a dedicated login. Verify the database name and login before migrating or seeding. The existing Vercel Preview database settings have pointed at the production database, so configure the disposable API explicitly. Apply `alembic upgrade head` with `DATABASE_URL` set to the disposable database and the repository's backend environment active.
+2. Deploy the API and frontend as Vercel Preview deployments. Set the API's `DATABASE_URL` to the disposable database, supply fresh preview-only signing keys and a `CRON_SECRET`, and set `CORS_ORIGINS` to the exact frontend preview origin. A stable preview alias lets you set this origin before deploying the API. In the frontend preview copy of `vercel.json`, point the `/api/:path*` rewrite at the **preview API**, then verify `/api/v1/health/ready` through the frontend. The browser and the frontend rewrite both need access to their respective previews.
+3. Seed one active Government Admin with a disposable password and 11 synthetic completed distributions for one shop in the most recent completed month in IST. Give each distribution its own completed booking and distinct ration card. The fixture setup in [test_transparency.py](../backend/tests/test_transparency.py) shows the required records and relationships. Start with an empty inbox and no publication snapshots.
+4. Invoke the eligibility endpoint twice with the preview's bearer secret. Vercel schedules cron jobs on production deployments, so use explicit requests on the preview. Expect the first call to return 12 checked months, one eligible month, and one notification. The second call should return zero new notifications.
+
+```powershell
+# Set the preview URLs and load the two secrets into your shell first.
+# Required secrets: FPS_PREVIEW_CRON_SECRET and FPS_PREVIEW_ADMIN_PASSWORD.
+$previewApi = 'https://your-api-preview.vercel.app'
+$previewWeb = 'https://your-frontend-preview.vercel.app'
+$headers = @{ Authorization = "Bearer $env:FPS_PREVIEW_CRON_SECRET" }
+$job = "$previewApi/api/v1/cron/publication-eligibility"
+Invoke-RestMethod $job -Headers $headers
+Invoke-RestMethod $job -Headers $headers
+
+$env:FPS_E2E_BASE_URL = $previewWeb
+$env:FPS_PUBLICATION_PREVIEW = @{
+    month = '<YYYY-MM-01 used in the seed>'
+    email = '<disposable Government Admin email>'
+    password = $env:FPS_PREVIEW_ADMIN_PASSWORD
+} | ConvertTo-Json -Compress
+
+Push-Location frontend
+try {
+    npm ci
+    npx playwright install chromium
+    npx playwright test tests/publication-preview.spec.js --workers=1 --trace=off
+} finally {
+    Pop-Location
+    Remove-Item Env:FPS_PUBLICATION_PREVIEW, Env:FPS_E2E_BASE_URL
+}
+```
+
+The test signs in, follows the single alert to the correct month, verifies that the signed-out public view is empty, and approves the snapshot through the UI. It then checks that the public API returns exactly the approved month, ten rounded distributions, and a withheld shop count. Approval writes to the disposable database. Reset the fixture before another run, then remove the disposable database, login, and previews after testing.
+
 ## Roll back an application release
 
 1. Identify which project regressed. Record the failing commit, deployment URL, and affected route. Inspect runtime logs and readiness.
