@@ -5,7 +5,7 @@ import { readBooking } from '../services/bookings'
 const initial = { data: null, connection: 'connecting', failed: false }
 
 function websocketUrl(path) {
-  const url = new URL(path, window.location.origin)
+  const url = new URL(path, import.meta.env.VITE_FPS_WS_ORIGIN || window.location.origin)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   return url
 }

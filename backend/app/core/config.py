@@ -19,6 +19,8 @@ class Settings:
 
 def load_settings() -> Settings:
     database_url = os.getenv("DATABASE_URL")
+    if database_url and database_url.startswith(("postgresql://", "postgres://")):
+        database_url = "postgresql+psycopg://" + database_url.split("://", 1)[1]
     if not database_url:
         database_url = URL.create(
             "postgresql+psycopg",
