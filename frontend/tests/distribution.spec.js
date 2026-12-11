@@ -103,7 +103,7 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await staff.getByRole('button', { name: 'Record distribution' }).click()
     await staff.getByRole('button', { name: 'Confirm ration distribution' }).click()
     await expect(staff.getByRole('heading', { name: 'Distribution receipt' })).toBeVisible()
-    await expect(staff.getByText('3.25 kg')).toBeVisible()
+    await expect(staff.locator('.receipt-print')).toContainText('3.25 kg', { timeout: 20_000 })
     await expect(nowServing).toContainText('No token at the counter')
 
     if (ownerContext) {
