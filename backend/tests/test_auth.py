@@ -195,3 +195,23 @@ def test_cross_origin_cannot_replace_browser_session(client):
         "/api/v1/auth/login", headers={"Origin": "http://testserver"}, json=credentials(),
     )
     assert same_origin.status_code == 200
+
+
+def test_login_throttle_is_shared_and_resets(client, monkeypatch):
+    from app.services import login_throttle
+
+    clock = [login_throttle.WINDOW_SECONDS * 100 + 10]
+    monkeypatch.setattr(login_throttle, "time", lambda: clock[0])
+    endpoint = "/api/v1/auth/login"
+    invalid = credentials("throttle@example.com", "wrong-password")
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: client.post(endpoint, json=invalid), range(12)))
+    assert sorted(response.status_code for response in responses) == [401] * 10 + [429] * 2
+    blocked = client.post(endpoint, json={**invalid, "email": "THROTTLE@example.com"})
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "290"
+    assert blocked.headers["cache-control"] == "no-store"
+    assert client.post(endpoint, json=credentials("separate@example.com")).status_code == 401
+    clock[0] += login_throttle.WINDOW_SECONDS
+    assert client.post(endpoint, json=invalid).status_code == 401

@@ -203,3 +203,14 @@ for (const entry of roles) {
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 }
+
+test('sign-in explains a rate-limited request without clearing the email', async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401 }))
+  await page.route('**/api/v1/auth/login', route => route.fulfill({ status: 429, headers: { 'Retry-After': '120' } }))
+  await page.goto('/sign-in')
+  await page.getByLabel('Email address').fill('limited@example.com')
+  await page.getByLabel('Password', { exact: true }).fill('test-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Too many sign-in attempts')
+  await expect(page.getByLabel('Email address')).toHaveValue('limited@example.com')
+})

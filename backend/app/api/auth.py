@@ -13,6 +13,8 @@ from app.models.identity import AuditLog, AuthSession, Role, Shop, ShopAssignmen
 from app.schemas.auth import AccessToken, Account, Credentials, FirebaseExchange, Registration, StaffRegistration
 from app.services.firebase_identity import PhoneIdentityRejected, PhoneProviderUnavailable, verify_phone_identity
 
+from app.services.login_throttle import reserve_attempt
+
 router = APIRouter(prefix="/api/v1")
 COOKIE = "fps_refresh"
 COOKIE_PATH = "/api/v1/auth"
@@ -75,6 +77,7 @@ def register(data: Registration, db: DB, key: Key, request: Request, response: R
 
 @router.post("/auth/login", dependencies=[BrowserOrigin], tags=["authentication"])
 def login(data: Credentials, db: DB, key: Key, request: Request, response: Response) -> AccessToken:
+    reserve_attempt(db, key, data.email)
     user = db.scalar(select(User).where(User.email == data.email))
     if not verify_password(data.password.get_secret_value(), user.password_hash if user else None):
         raise unauthorized()

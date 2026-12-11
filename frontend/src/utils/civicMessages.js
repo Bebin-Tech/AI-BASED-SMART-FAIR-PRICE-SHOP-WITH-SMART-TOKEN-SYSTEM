@@ -1,5 +1,6 @@
 export const civicMessages = {
   en: {
+    loginThrottled: 'Too many sign-in attempts. Wait a few minutes and try again.',
     queueDisplay: 'Counter display', queueFullscreen: 'Toggle full screen',
     cameraStart: 'Scan with camera', cameraStop: 'Stop camera', cameraPreview: 'QR camera preview',
     cameraUnavailable: 'Camera access is unavailable. Use an image or enter the signed code.',
@@ -19,6 +20,7 @@ export const civicMessages = {
     designSystem: 'Civic Modern components', designPreviewNote: 'Preview fixtures for development',
   },
   ta: {
+    loginThrottled: 'பலமுறை உள்நுழைய முயன்றீர்கள். சில நிமிடங்கள் கழித்து மீண்டும் முயலவும்.',
     queueDisplay: 'கவுன்டர் திரை', queueFullscreen: 'முழுத்திரையை மாற்று',
     cameraStart: 'கேமராவில் ஸ்கேன் செய்', cameraStop: 'கேமராவை நிறுத்து', cameraPreview: 'QR கேமரா முன்னோட்டம்',
     cameraUnavailable: 'கேமரா அணுகல் இல்லை. படத்தைப் பதிவேற்றவும் அல்லது கையொப்பமிட்ட குறியீட்டை உள்ளிடவும்.',

@@ -24,6 +24,7 @@ export function CredentialsPage({ registering = false }) {
     } catch (failure) {
       const status = statusOf(failure)
       if (status === 401) setError('invalidLogin')
+      else if (status === 429) setError('loginThrottled')
       else if (status === 409) setError('duplicate')
       else if (status === 422) setError('invalidDetails')
       else setError('unavailable')
