@@ -93,7 +93,9 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await expect(staff.getByText('3.25 kg')).toBeVisible()
     await expect(nowServing).toContainText('No token at the counter')
 
-    await nav(customer).getByRole('link', { name: 'Ration distributions' }).click()
+    await nav(customer).getByRole('link', { name: 'Digital ration wallet' }).click()
+    await expect(customer.getByRole('heading', { name: 'Digital ration wallet' })).toBeVisible()
+    await expect(customer.getByText('4.75 kg')).toBeVisible()
     await customer.getByRole('link', { name: 'View receipt' }).click()
     await expect(customer.getByText('3.25 kg')).toBeVisible()
     await customer.evaluate(() => { window.print = () => { window.testPrintInvoked = true } })

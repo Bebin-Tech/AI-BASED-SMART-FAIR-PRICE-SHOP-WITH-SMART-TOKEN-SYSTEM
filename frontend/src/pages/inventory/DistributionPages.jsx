@@ -87,6 +87,8 @@ export function RecordDistributionPage() {
 
 function DistributionList({ endpoint }) {
   const { language, t } = useLanguage()
+  const { session } = useAuth()
+  const root = rolePaths[session.account.role]
   const [page, setPage] = useState(0)
   const resource = useResourceQuery(`${endpoint}?limit=20&offset=${page * 20}`, readBooking)
   return <>
@@ -97,7 +99,7 @@ function DistributionList({ endpoint }) {
         <ul className="shops-list">{resource.data.items.map(receipt => (
           <li key={receipt.id} className="shop-row">
             <span><strong>{receipt.receipt_number}</strong><br />{receipt.shop_name} · {operationDate(receipt.created_at, language)}</span>
-            <Link className="action-link" to={receipt.id}>{t('viewReceipt')}</Link>
+            <Link className="action-link" to={`${root}/distributions/${receipt.id}`}>{t('viewReceipt')}</Link>
           </li>
         ))}</ul>
         <InventoryPager page={page} setPage={setPage} more={resource.data.has_more} />
@@ -112,10 +114,10 @@ export function ShopDistributionsPage() {
   </OperatorShop>
 }
 
-export function CustomerDistributionsPage() {
+export function CustomerDistributionsPage({ embedded = false }) {
   const { t } = useLanguage()
   return <Panel>
-    <h1>{t('distributions')}</h1>
+    {embedded ? <h2>{t('distributions')}</h2> : <h1>{t('distributions')}</h1>}
     <DistributionList endpoint="/customer/distributions" />
   </Panel>
 }

@@ -139,7 +139,7 @@ export function RationCardPage() {
 
 const units = { kg: 'unitKg', g: 'unitG', l: 'unitL', count: 'unitCount' }
 
-export function EntitlementsPage() {
+export function EntitlementsPage({ embedded = false }) {
   const { language, t } = useLanguage()
   const resource = useCustomerQuery('/entitlements')
   const data = resource.data
@@ -149,7 +149,7 @@ export function EntitlementsPage() {
 
   return (
     <Panel>
-      <h1>{t('entitlements')}</h1>
+      {embedded ? <h2>{t('entitlements')}</h2> : <h1>{t('entitlements')}</h1>}
       <LoadState resource={resource} />
       {data && (
         <>

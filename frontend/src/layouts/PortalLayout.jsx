@@ -18,7 +18,7 @@ const navIcons = {
   access: Store, shopCustomers: UsersRound, shopBookings: CalendarDays, verifyToken: ScanLine,
   queueDisplay: ClipboardList, liveQueue: ClipboardList, inventory: Package, distributions: ClipboardList, manageSlots: CalendarDays,
   demandForecast: ChartColumnIncreasing, status: Settings, commodityCatalog: Package, waitModel: ChartColumnIncreasing,
-  customerProfile: UserRound, rationCard: ClipboardList, findShops: Store, entitlements: Package, bookings: CalendarDays,
+  customerProfile: UserRound, rationCard: ClipboardList, findShops: Store, entitlements: Package, bookings: CalendarDays, rationWallet: Package,
 }
 
 function NotificationLink({ root }) {
@@ -92,6 +92,7 @@ export function PortalLayout() {
   if (role === 'SHOP_ADMIN') services.push(['/booking-slots', 'manageSlots'], ['/forecast', 'demandForecast'])
   if (role === 'GOVERNMENT_ADMIN') services.push(['/status', 'status'], ['/commodities', 'commodityCatalog'], ['/wait-model', 'waitModel'])
   if (role === 'CUSTOMER') services.push(
+    ['/wallet', 'rationWallet'],
     ['/profile', 'customerProfile'], ['/ration-card', 'rationCard'], ['/shops', 'findShops'],
     ['/entitlements', 'entitlements'], ['/bookings', 'bookings'], ['/distributions', 'distributions'],
   )

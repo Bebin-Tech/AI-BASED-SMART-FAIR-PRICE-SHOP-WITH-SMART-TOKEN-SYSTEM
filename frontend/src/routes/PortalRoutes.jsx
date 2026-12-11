@@ -135,6 +135,11 @@ export function PortalRoutes() {
             {role === 'SHOP_ADMIN' && <Route path="shops/:shopId/customers/:customerId/allocations" element={<AllocateEntitlementsPage />} />}
             {role === 'CUSTOMER' && (
               <>
+                <Route path="wallet" element={<div className="grid gap-6">
+                  <h1>{t('rationWallet')}</h1>
+                  <EntitlementsPage embedded />
+                  <CustomerDistributionsPage embedded />
+                </div>} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="ration-card" element={<RationCardPage />} />
                 <Route path="entitlements" element={<EntitlementsPage />} />
