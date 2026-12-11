@@ -104,7 +104,7 @@ function Performance({ report, group, page, onPage, exportReport, exporting, err
     </div>
     {error && <p role="alert" className="error">{t(error)}</p>}
     {!report.items.length ? <EmptyState>{t('governmentEmpty')}</EmptyState> : <>
-      <DataTable label={t('governmentPerformance')} dense>
+      <DataTable label={t('governmentPerformance')} dense className="government-table">
         <thead><tr><th scope="col">{t(group === 'district' ? 'district' : 'governmentShop')}</th>
           {rowMetrics.map(key => <th key={key} scope="col">{t(`government_${key}`)}</th>)}</tr></thead>
         <tbody>{report.items.map(row => <tr key={row.code || row.district}>

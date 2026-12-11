@@ -60,6 +60,13 @@ Append `--recheck` to run only the four role session checks and the shop and que
 
 Run the development browser suite separately for mock data, mocked Firebase SMS, and the development-only design preview. The production suite exercises real password sessions and portal workflows. Firebase OTP requires separate production provisioning and a verified test phone. Background reminders and model training need a scheduled execution check during an idle period.
 
+To audit module and detail pages across all four roles at 1366, 769, 360, and 320 pixels, run the layout suite from the repository root. It checks document overflow and controls outside the viewport. Scrollable tables are allowed to scroll within their own regions. The runner populates its own accounts, bookings, receipts, and complaints and removes them afterward.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path backend).Path
+npx vercel env run --project smart-fair-price-shop-api --environment production -- backend/.venv/Scripts/python.exe backend/tests/vercel_layout.py
+```
+
 ## Roll back an application release
 
 1. Identify which project regressed. Record the failing commit, deployment URL, and affected route. Inspect runtime logs and readiness.
