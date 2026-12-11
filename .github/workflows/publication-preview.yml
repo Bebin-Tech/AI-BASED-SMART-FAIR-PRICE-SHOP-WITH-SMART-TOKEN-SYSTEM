@@ -24,7 +24,6 @@ jobs:
     env:
       PYTHONPATH: backend
       PUBLICATION_RUN: ${{ github.run_id }}_${{ github.run_attempt }}
-      PUBLICATION_STATE: ${{ runner.temp }}/publication-resources.json
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +43,7 @@ jobs:
       - name: Test monthly publication on isolated previews
         timeout-minutes: 19
         env:
+          PUBLICATION_STATE: ${{ runner.temp }}/publication-resources.json
           PUBLICATION_DATABASE: ${{ secrets.PUBLICATION_DATABASE }}
           VERCEL_TOKEN: ${{ secrets.PUBLICATION_VERCEL_TOKEN }}
           PUBLICATION_VERCEL_SCOPE: ${{ vars.PUBLICATION_VERCEL_SCOPE }}
@@ -52,6 +52,7 @@ jobs:
         if: always()
         timeout-minutes: 5
         env:
+          PUBLICATION_STATE: ${{ runner.temp }}/publication-resources.json
           PUBLICATION_DATABASE: ${{ secrets.PUBLICATION_DATABASE }}
           VERCEL_TOKEN: ${{ secrets.PUBLICATION_VERCEL_TOKEN }}
           PUBLICATION_VERCEL_SCOPE: ${{ vars.PUBLICATION_VERCEL_SCOPE }}
