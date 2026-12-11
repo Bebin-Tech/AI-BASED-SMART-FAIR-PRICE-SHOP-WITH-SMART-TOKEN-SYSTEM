@@ -18,7 +18,7 @@ from app.core.config import load_settings
 from app.core.security import passwords
 from app.database.connection import build_engine
 from app.models.booking import BookingSlot, TokenBooking, TokenStatus
-from app.models.customer import Commodity, CustomerProfile, MonthlyEntitlement, RationCard
+from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, RationCard
 from app.models.engagement import Notification
 from app.models.identity import AuditLog, AuthSession, District, Role, Shop, ShopAssignment, User
 from app.models.inventory import Distribution, DistributionItem, Inventory, StockTransaction
@@ -154,6 +154,7 @@ def prepare(engine, run):
         "shop_id": str(browser_shop.id), "district": district.name, "shop_code": browser_shop.code,
         "rice": rice["id"], "rice_name": rice["name"], "government": accounts["government"],
         "admin": accounts["admin"], "staff": accounts["staff"], "customer": accounts["customer"],
+        "representative": accounts["racecustomer"], "representative_id": str(users["racecustomer"]),
     }))
 
 
@@ -162,6 +163,7 @@ def cleanup(engine, run):
         users = db.scalars(select(User.id).where(User.email.startswith(f"phase8-{run}-", autoescape=True))).all()
         shop_ids = db.scalars(select(Shop.id).where(Shop.code.in_([f"D1-{run}", f"D2-{run}"]))).all()
         card_ids = select(RationCard.id).where(RationCard.user_id.in_(users))
+        db.execute(delete(HouseholdRepresentative).where(HouseholdRepresentative.card_id.in_(card_ids)))
         receipt_ids = select(Distribution.id).where(Distribution.shop_id.in_(shop_ids))
         db.execute(delete(DistributionItem).where(DistributionItem.distribution_id.in_(receipt_ids)))
         for table in (StockTransaction, Distribution, Inventory, WaitObservation, QueueRecord, TokenBooking, BookingSlot):

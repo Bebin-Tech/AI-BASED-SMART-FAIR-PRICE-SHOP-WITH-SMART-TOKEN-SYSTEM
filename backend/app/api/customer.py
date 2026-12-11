@@ -3,11 +3,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
-from app.models.customer import Commodity, CustomerProfile, MonthlyEntitlement, RationCard
+from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, RationCard
 from app.models.identity import AuditLog, District, Role, Shop, User
 from app.schemas.customer import Card, CardInput, DistrictPage, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary
 from app.services import bookings, inventory
@@ -65,7 +65,7 @@ def get_card(db: DB, customer: Customer, response: Response) -> Card | None:
 def save_card(data: CardInput, db: DB, customer: Customer, request: Request, response: Response) -> Card:
     user_id = customer.user.id
     lock_customer(db, user_id)
-    card = db.scalar(select(RationCard).where(RationCard.user_id == user_id))
+    card = db.scalar(select(RationCard).where(RationCard.user_id == user_id).with_for_update())
     number = data.number.get_secret_value() if data.number is not None else None
     digest = None
     if number is not None:
@@ -84,6 +84,10 @@ def save_card(data: CardInput, db: DB, customer: Customer, request: Request, res
     else:
         if digest is not None and not hmac.compare_digest(digest, card.number_digest):
             raise HTTPException(409, "Ration card number is already registered")
+        active_grants = db.scalar(select(func.count()).select_from(HouseholdRepresentative).where(
+            HouseholdRepresentative.card_id == card.id, HouseholdRepresentative.active.is_(True)))
+        if data.household_size <= active_grants:
+            raise HTTPException(409, "Revoke representatives before reducing household size")
         card.household_size = data.household_size
     db.add(AuditLog(actor_id=user_id, action="customer.ration_card_saved"))
     result = card_response(card)

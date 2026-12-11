@@ -53,6 +53,7 @@ class BookingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     slot_id: UUID
+    household_card_id: UUID | None = None
 
 
 class BookingView(BaseModel):

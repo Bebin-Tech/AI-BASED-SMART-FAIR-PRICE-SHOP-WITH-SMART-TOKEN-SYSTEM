@@ -10,6 +10,7 @@ from app.models.booking import TokenBooking, TokenStatus
 from app.models.customer import Commodity, MonthlyEntitlement, RationCard
 from app.services.notifications import notify
 from app.models.identity import AuditLog, Shop
+from app.services.households import eligible_card
 from app.models.inventory import Distribution, DistributionItem, Inventory, StockKind, StockTransaction
 from app.models.queue import QueueRecord, QueueStatus
 from app.schemas.customer import EntitlementItem
@@ -110,6 +111,8 @@ def receipt_for(db: Session, transaction: Distribution) -> Receipt:
 def distribute(db: Session, shop_id: UUID, entry_id: UUID, actor_id: UUID, amounts: dict[UUID, Decimal]) -> Receipt:
     # All stock, queue, and allocation writes acquire the shop lock before a card lock.
     shop = bookings.shop_for_booking(db, shop_id, lock=True)
+    _, candidate = serving_entry(db, shop_id, entry_id)
+    lock_card(db, candidate.ration_card_id)
     entry, booking = serving_entry(db, shop_id, entry_id, lock=True)
     existing = db.scalar(select(Distribution).where(Distribution.booking_id == booking.id))
     if existing:
@@ -121,7 +124,7 @@ def distribute(db: Session, shop_id: UUID, entry_id: UUID, actor_id: UUID, amoun
 
     now = bookings.now_utc()
     require_current_service(entry, booking, now)
-    lock_card(db, booking.ration_card_id)
+    eligible_card(db, booking.ration_card_id, booking.customer_id)
     now = bookings.now_utc()
     require_current_service(entry, booking, now)
     month = booking.service_date.replace(day=1)

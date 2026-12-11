@@ -12,6 +12,7 @@ from secrets import token_hex, token_urlsafe
 import subprocess
 import sys
 from time import sleep
+from uuid import UUID
 
 from PIL import Image
 from sqlalchemy import delete, select
@@ -101,8 +102,11 @@ def main():
     flow = "--flow" in args
     predictions = "--predictions" in args
     audit = "--audit" in args
-    if sum((recheck, flow, predictions, audit)) > 1:
-        raise SystemExit("Choose one of --recheck, --flow, --predictions or --audit")
+    household = "--household" in args
+    if sum((recheck, flow, predictions, audit, household)) > 1:
+        raise SystemExit("Choose one test mode")
+    if household:
+        flow = True
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_UNPOOLED"]
     engine = build_engine(load_settings().database_url)
     run = token_hex(6)
@@ -147,6 +151,13 @@ def main():
                 if module is booking:
                     kwargs["register_customers"] = False
                 fixtures[label] = captured_fixture(module, engine, fixture_run, **kwargs)
+                if household:
+                    fixture = fixtures[label]
+                    with Session(engine) as db, db.begin():
+                        card = db.scalar(select(RationCard).join(User).where(User.email == fixture["customer"]["email"]))
+                        db.add(MonthlyEntitlement(ration_card_id=card.id, commodity_id=UUID(fixture["rice"]),
+                            month=service_today(datetime.now(UTC)).replace(day=1), allocated_quantity=Decimal(8)))
+                        fixture["household_card"] = str(card.id)
         if not flow and not predictions and not audit:
             cleanup.append((with_session, (clean_profile_fixture, engine, run)))
             fixtures["CUSTOMER"] = with_session(create_profile_fixture, engine, run)
@@ -165,7 +176,7 @@ def main():
             pattern = r"\blive Phase (?:5|10)\b"
         if audit:
             pattern = r"\blive government risk review\b"
-        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions", "--audit"}]
+        additional = [argument for argument in args if argument not in {"--recheck", "--flow", "--predictions", "--audit", "--household"}]
         status = subprocess.run(
             ["node", "node_modules/@playwright/test/cli.js", "test", "--grep", pattern,
              "--timeout=65000", "--workers=1" if recheck or flow else "--workers=2", *additional],

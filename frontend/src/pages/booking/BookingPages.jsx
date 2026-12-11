@@ -39,6 +39,8 @@ function BookingForm({ shop, original }) {
   const navigate = useNavigate()
   const [day, setDay] = useState(collectionDate)
   const [selected, setSelected] = useState('')
+  const [householdCard, setHouseholdCard] = useState('')
+  const household = useResourceQuery(original ? null : '/customer/household', readBooking)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
   const resource = useResourceQuery(day ? `/customer/shops/${shop.id}/slots?date=${day}` : null, readBooking)
@@ -49,7 +51,9 @@ function BookingForm({ shop, original }) {
     setError('')
     const path = original ? `${BASE}/${original.id}/reschedule` : BASE
     try {
-      await authorized(token => writeBooking(token, path, { slot_id: selected }))
+      await authorized(token => writeBooking(token, path, {
+        slot_id: selected, ...(householdCard ? { household_card_id: householdCard } : {}),
+      }))
       navigate('/portal/customer/bookings', { replace: true })
     } catch (failure) {
       setError(bookingError(failure))
@@ -67,6 +71,13 @@ function BookingForm({ shop, original }) {
       {original && <p>{original.token_number}</p>}
       <BookingStepper step={selected ? 3 : day ? 2 : 1} />
       <form className="auth-form customer-form" onSubmit={submit} aria-busy={waiting}>
+        {!!household.data?.delegated_cards?.length && <>
+          <label htmlFor="collection-card">{t('collectionCard')}</label>
+          <select id="collection-card" value={householdCard} onChange={event => setHouseholdCard(event.target.value)}>
+            <option value="">{t('ownCard')}</option>
+            {household.data.delegated_cards.map(card => <option key={card.id} value={card.id}>•••• {card.suffix}</option>)}
+          </select>
+        </>}
         <label htmlFor="booking-day">{t('collectionDate')}</label>
         <input id="booking-day" type="date" required value={day} min={collectionDate()} max={collectionDate(30)} onChange={event => {
           setDay(event.target.value)

@@ -193,3 +193,34 @@ def test_booking_requires_card_and_rejects_slot_capacity(fixture):
     assert accepted.status_code == 201
     assert reserve(client, second, slot).status_code == 409
     assert client.get(f"{CUSTOMER}/bookings/{accepted.json()['id']}/qr", headers=second).status_code == 404
+
+def test_household_grant_booking_and_revocation(fixture):
+    client, shop, _, day, clock = fixture
+    owner = bearer(client, "owner", register=True)
+    rep = bearer(client, "representative", register=True, card=False)
+    stranger = bearer(client, "stranger", register=True, card=False)
+    operator = bearer(client, "admin")
+    staff = bearer(client, "staff")
+    root = f"{CUSTOMER}/household"
+    card = client.get(root, headers=owner).json()["owned_card"]
+    member = client.get(root, headers=rep).json()["account_id"]
+    staff_id = client.get("/api/v1/auth/me", headers=staff).json()["id"]
+    slot = add_slot(client, shop, operator, day).json()["id"]
+    payload = {"slot_id": slot, "household_card_id": card}
+    assert client.post(f"{CUSTOMER}/bookings", headers=rep, json=payload).status_code == 403
+    assert client.put(f"{root}/members/{staff_id}/grant", headers=owner).status_code == 422
+    assert client.put(f"{root}/members/{member}/grant", headers=stranger).status_code == 422
+    assert client.put(f"{root}/members/{member}/grant", headers=owner).json() == {"active": True}
+    assert client.get(f"{root}/{card}/records", headers=rep).status_code == 200
+    assert client.get(f"{root}/{card}/records", headers=stranger).status_code == 403
+    booking = client.post(f"{CUSTOMER}/bookings", headers=rep, json=payload)
+    assert booking.status_code == 201, booking.text
+    token = booking.json()
+    assert reserve(client, owner, slot).status_code == 409
+    qr = f"{CUSTOMER}/bookings/{token['id']}/qr"
+    assert client.get(qr, headers=rep).status_code == 200
+    assert client.get(qr, headers=owner).status_code == 404
+    assert client.put(f"{root}/members/{member}/revoke", headers=owner).json() == {"active": False}
+    assert client.get(qr, headers=rep).status_code == 403
+    assert client.get(f"{root}/{card}/records", headers=rep).status_code == 403
+    assert reserve(client, owner, slot).status_code == 201

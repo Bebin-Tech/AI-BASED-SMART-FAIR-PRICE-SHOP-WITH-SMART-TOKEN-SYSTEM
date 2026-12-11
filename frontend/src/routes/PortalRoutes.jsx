@@ -25,6 +25,7 @@ import { CustomerDistributionsPage, ReceiptPage, RecordDistributionPage, ShopDis
 import { ComplaintDetailPage, ComplaintsPage, NotificationsPage, SubmitComplaintPage } from '../pages/engagement/EngagementPages'
 import { rolePaths, shopRoles } from './roles'
 import { AuditPage } from '../pages/government/AuditPage'
+import { HouseholdPage } from '../pages/customer/HouseholdPage'
 
 const DesignSystem = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystem')) : null
 const GovernmentDashboard = lazy(() => import('../pages/government/GovernmentDashboard'))
@@ -136,6 +137,7 @@ export function PortalRoutes() {
             {role === 'SHOP_ADMIN' && <Route path="shops/:shopId/customers/:customerId/allocations" element={<AllocateEntitlementsPage />} />}
             {role === 'CUSTOMER' && (
               <>
+                <Route path="household" element={<HouseholdPage />} />
                 <Route path="wallet" element={<div className="grid gap-6">
                   <h1>{t('rationWallet')}</h1>
                   <EntitlementsPage embedded />

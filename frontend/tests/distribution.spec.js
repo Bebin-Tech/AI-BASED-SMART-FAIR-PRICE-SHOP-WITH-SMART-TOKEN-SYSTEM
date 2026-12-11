@@ -18,6 +18,7 @@ test('live Phase 14 · four roles take one booking through distribution and gove
   const staffContext = await browser.newContext({ baseURL })
   const customerContext = await browser.newContext({ baseURL })
   const governmentContext = await browser.newContext({ baseURL })
+  const ownerContext = fixture.household_card ? await browser.newContext({ baseURL }) : null
   try {
     const staff = await staffContext.newPage()
     const customer = await customerContext.newPage()
@@ -37,7 +38,15 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await expect(page.getByText('Test delivery')).toBeVisible()
 
     await signIn(staff, fixture.staff, 'Shop staff dashboard')
-    await signIn(customer, fixture.customer, 'Customer')
+    const owner = ownerContext ? await ownerContext.newPage() : customer
+    await signIn(customer, ownerContext ? fixture.representative : fixture.customer, 'Customer')
+    if (ownerContext) {
+      await signIn(owner, fixture.customer, 'Customer')
+      await nav(owner).getByRole('link', { name: 'Family members' }).click()
+      await owner.getByLabel('Representative account ID').fill(fixture.representative_id)
+      await owner.getByRole('button', { name: 'Authorize representative' }).click()
+      await expect(owner.getByRole('button', { name: 'Revoke authorization' })).toBeVisible()
+    }
     await nav(page).getByRole('link', { name: 'Manage slots' }).click()
     const minute = 60_000
     const startsAt = Math.ceil((Date.now() + 90_000) / minute) * minute
@@ -56,6 +65,7 @@ test('live Phase 14 · four roles take one booking through distribution and gove
 
     await customer.goto(`/portal/customer/shops/${fixture.shop_id}`)
     await customer.getByRole('link', { name: 'Book collection slot' }).click()
+    if (ownerContext) await customer.getByLabel('Collection ration card').selectOption(fixture.household_card)
     await customer.getByLabel('Collection date').fill(day)
     await customer.getByRole('radio').check()
     await customer.getByRole('button', { name: 'Book collection slot' }).click()
@@ -66,12 +76,14 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await customer.getByRole('link', { name: 'View queue' }).click()
     await expect(customer.getByText('Live updates connected')).toBeVisible()
 
-    await nav(page).getByRole('link', { name: 'Shop customers' }).click()
-    await page.getByRole('link', { name: 'Manage entitlements' }).click()
-    await page.getByLabel('Commodity', { exact: true }).selectOption(fixture.rice)
-    await page.getByLabel('Allocated', { exact: true }).fill('8')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('8 kg · Remaining 8 kg')).toBeVisible()
+    if (!ownerContext) {
+      await nav(page).getByRole('link', { name: 'Shop customers' }).click()
+      await page.getByRole('link', { name: 'Manage entitlements' }).click()
+      await page.getByLabel('Commodity', { exact: true }).selectOption(fixture.rice)
+      await page.getByLabel('Allocated', { exact: true }).fill('8')
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await expect(page.getByText('8 kg · Remaining 8 kg')).toBeVisible()
+    }
 
     await nav(staff).getByRole('link', { name: 'Verify QR token' }).click()
     await staff.getByLabel('QR image (PNG or JPEG)').setInputFiles({
@@ -93,16 +105,24 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await expect(staff.getByText('3.25 kg')).toBeVisible()
     await expect(nowServing).toContainText('No token at the counter')
 
-    await nav(customer).getByRole('link', { name: 'Digital ration wallet' }).click()
-    await expect(customer.getByRole('heading', { name: 'Digital ration wallet' })).toBeVisible()
-    await expect(customer.getByText('4.75 kg')).toBeVisible()
-    await customer.getByRole('link', { name: 'View receipt' }).click()
-    await expect(customer.getByText('3.25 kg')).toBeVisible()
-    await customer.evaluate(() => { window.print = () => { window.testPrintInvoked = true } })
-    await customer.getByRole('button', { name: 'Print receipt' }).click()
-    expect(await customer.evaluate(() => window.testPrintInvoked)).toBe(true)
-    await nav(customer).getByRole('link', { name: 'Monthly entitlements' }).click()
-    await expect(customer.getByText('4.75 kg')).toBeVisible()
+    if (ownerContext) {
+      await nav(customer).getByRole('link', { name: 'Family members' }).click()
+      await customer.getByLabel('Collection ration card').selectOption(fixture.household_card)
+      await expect(customer.getByText(/Remaining 4\.750 kg/)).toBeVisible()
+      await owner.reload()
+      await expect(owner.getByText(/Remaining 4\.750 kg/)).toBeVisible()
+      await expect(owner.getByText(fixture.representative_id + ' · 3.250 kg')).toBeVisible()
+    }
+    await nav(owner).getByRole('link', { name: 'Digital ration wallet' }).click()
+    await expect(owner.getByRole('heading', { name: 'Digital ration wallet' })).toBeVisible()
+    await expect(owner.getByText('4.75 kg')).toBeVisible()
+    await owner.getByRole('link', { name: 'View receipt' }).click()
+    await expect(owner.getByText('3.25 kg')).toBeVisible()
+    await owner.evaluate(() => { window.print = () => { window.testPrintInvoked = true } })
+    await owner.getByRole('button', { name: 'Print receipt' }).click()
+    expect(await owner.evaluate(() => window.testPrintInvoked)).toBe(true)
+    await nav(owner).getByRole('link', { name: 'Monthly entitlements' }).click()
+    await expect(owner.getByText('4.75 kg')).toBeVisible()
 
     await nav(page).getByRole('link', { name: 'Inventory' }).click()
     await expect(page.getByRole('region', { name: 'Inventory', exact: true }).getByText('7.25 kg')).toBeVisible()
@@ -125,5 +145,6 @@ test('live Phase 14 · four roles take one booking through distribution and gove
     await staffContext.close()
     await customerContext.close()
     await governmentContext.close()
+    await ownerContext?.close()
   }
 })

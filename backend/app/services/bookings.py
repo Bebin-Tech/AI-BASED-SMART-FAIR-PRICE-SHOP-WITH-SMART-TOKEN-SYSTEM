@@ -52,11 +52,13 @@ def shop_for_booking(db: Session, shop_id: UUID, *, lock: bool = False) -> Shop:
     return shop
 
 
-def expire_tokens(db: Session, now: datetime, customer_id: UUID | None = None) -> None:
+def expire_tokens(db: Session, now: datetime, customer_id: UUID | None = None, *, card_id: UUID | None = None) -> None:
     ended_slots = select(BookingSlot.id).where(BookingSlot.ends_at <= now)
     query = update(TokenBooking).where(expired_condition(now, TokenBooking.slot_id.in_(ended_slots)))
     if customer_id is not None:
         query = query.where(TokenBooking.customer_id == customer_id)
+    if card_id is not None:
+        query = query.where(TokenBooking.ration_card_id == card_id)
     db.execute(query.values(status=TokenStatus.EXPIRED), execution_options={"synchronize_session": False})
 
 
@@ -133,7 +135,8 @@ def write_booking(
     if utc(slot.starts_at) <= now:
         raise HTTPException(409, "This slot no longer accepts bookings")
     if replaced is None and db.scalar(select(TokenBooking.id).where(
-        TokenBooking.customer_id == customer_id, TokenBooking.status.in_(ACTIVE),
+        or_(TokenBooking.customer_id == customer_id, TokenBooking.ration_card_id == card_id),
+        TokenBooking.status.in_(ACTIVE),
     )) is not None:
         raise HTTPException(409, "An active booking already exists")
     if replaced is not None:

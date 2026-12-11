@@ -58,3 +58,10 @@ class MonthlyEntitlement(CreatedAt, UpdatedAt, Base):
     commodity_id: Mapped[UUID] = mapped_column(ForeignKey("commodities.id"), primary_key=True, index=True)
     allocated_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     distributed_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), server_default="0")
+
+class HouseholdRepresentative(CreatedAt, Base):
+    __tablename__ = "household_representatives"
+
+    card_id: Mapped[UUID] = mapped_column(ForeignKey("ration_cards.id"), primary_key=True)
+    member_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True, index=True)
+    active: Mapped[bool] = mapped_column(default=True)

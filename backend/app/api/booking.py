@@ -18,6 +18,7 @@ from app.schemas.booking import (
 )
 from app.services import bookings, queues
 from app.services.slot_recommendations import recommend_slots
+from app.services.households import eligible_card
 from app.services.token_qr import qr_key, qr_png, token_id_from_qr
 
 router = APIRouter(prefix="/api/v1", tags=["token booking"])
@@ -152,9 +153,11 @@ def book(data: BookingInput, customer: Customer, db: DB) -> BookingView:
     shop = bookings.shop_for_booking(db, store_slot.shop_id, lock=True)
     now = bookings.now_utc()
     bookings.expire_tokens(db, now, user_id)
-    card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == user_id))
+    card_id = data.household_card_id or db.scalar(select(RationCard.id).where(RationCard.user_id == user_id))
     if card_id is None:
         raise HTTPException(409, "Register a ration card before booking")
+    eligible_card(db, card_id, user_id, lock=True)
+    bookings.expire_tokens(db, now, card_id=card_id)
     try:
         booking = bookings.write_booking(db, user_id, card_id, store_slot, shop, now)
         return finish_booking(db, booking, store_slot, shop, now)
@@ -185,9 +188,12 @@ def cancel(token_id: UUID, customer: Customer, db: DB) -> BookingView:
 def reschedule(token_id: UUID, data: BookingInput, customer: Customer, db: DB) -> BookingView:
     user_id = customer.user.id
     bookings.lock_customer(db, user_id)
-    _, _, old_shop = own_booking(db, customer, token_id)
+    previous, _, old_shop = own_booking(db, customer, token_id)
     shop = bookings.shop_for_booking(db, old_shop.id, lock=True)
+    eligible_card(db, previous.ration_card_id, user_id, lock=True)
     old, old_slot, _ = own_booking(db, customer, token_id, lock=True)
+    if data.household_card_id is not None and data.household_card_id != old.ration_card_id:
+        raise HTTPException(422, "Reschedule must use the original household")
     now = bookings.now_utc()
     replacement = db.execute(booking_select().where(TokenBooking.replaces_id == old.id)).one_or_none()
     if replacement is not None and replacement[0].slot_id == data.slot_id:
@@ -210,6 +216,7 @@ def reschedule(token_id: UUID, data: BookingInput, customer: Customer, db: DB) -
 @router.get("/customer/bookings/{token_id}/qr", response_class=Response, responses={200: {"content": {"image/png": {}}}})
 def download_qr(token_id: UUID, customer: Customer, db: DB, key: QRKey) -> Response:
     booking, slot, shop = own_booking(db, customer, token_id)
+    eligible_card(db, booking.ration_card_id, customer.user.id)
     if not bookings.booking_view(booking, slot, shop, bookings.now_utc()).has_qr:
         raise HTTPException(409, "A QR code is unavailable for this booking")
     return Response(qr_png(key, booking, slot), media_type="image/png", headers={
@@ -221,6 +228,11 @@ def download_qr(token_id: UUID, customer: Customer, db: DB, key: QRKey) -> Respo
 def verify_qr(shop_id: UUID, data: QRInput, db: DB, operator: ShopOperator, key: QRKey) -> VerifiedToken:
     token_id = token_id_from_qr(key, data.code.get_secret_value())
     bookings.shop_for_booking(db, shop_id, lock=True)
+    candidate = db.execute(select(TokenBooking.ration_card_id, TokenBooking.customer_id).where(
+        TokenBooking.id == token_id, TokenBooking.shop_id == shop_id,
+    )).one_or_none()
+    if candidate is not None:
+        eligible_card(db, candidate.ration_card_id, candidate.customer_id, lock=True)
     row = db.execute(booking_select().where(
         TokenBooking.id == token_id, TokenBooking.shop_id == shop_id, Shop.is_active.is_(True),
     ).with_for_update(of=TokenBooking)).one_or_none()

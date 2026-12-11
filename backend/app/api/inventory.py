@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import exists, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.booking import ShopAdmin, ShopOperator
@@ -230,7 +230,8 @@ def customer_distributions(
 ) -> ReceiptPage:
     no_store(response)
     return receipt_list(db, select(Distribution).join(TokenBooking).where(
-        TokenBooking.customer_id == customer.user.id,
+        or_(TokenBooking.customer_id == customer.user.id, TokenBooking.ration_card_id.in_(
+            select(RationCard.id).where(RationCard.user_id == customer.user.id))),
     ), limit, offset)
 
 
@@ -246,7 +247,8 @@ def shop_distributions(
 def distribution_receipt(distribution_id: UUID, principal: Current, db: DB, response: Response) -> Receipt:
     query = select(Distribution).where(Distribution.id == distribution_id)
     if principal.user.role == Role.CUSTOMER:
-        query = query.join(TokenBooking).where(TokenBooking.customer_id == principal.user.id)
+        query = query.join(TokenBooking).where(or_(TokenBooking.customer_id == principal.user.id,
+            TokenBooking.ration_card_id.in_(select(RationCard.id).where(RationCard.user_id == principal.user.id))))
     transaction = db.scalar(query)
     if transaction is None:
         raise HTTPException(404, "Receipt not found")
