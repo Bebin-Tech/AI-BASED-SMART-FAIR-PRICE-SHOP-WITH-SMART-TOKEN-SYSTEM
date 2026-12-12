@@ -65,6 +65,7 @@ export function NotificationsPage() {
       return `${root}/transparency?month=${month.slice(0, 4)}-${month.slice(4)}`
     }
     if (item.kind === 'complaint_updated') return `${root}/complaints/${item.target_id}`
+    if (item.kind === 'restock_ready') return `${root}/shops/${item.target_id}`
     if (item.kind === 'distribution_completed') return `${root}/distributions/${item.target_id}`
     if (item.kind.startsWith('queue_')) return `${root}/bookings/${item.target_id}/queue`
     return `${root}/bookings`

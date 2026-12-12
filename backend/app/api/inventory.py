@@ -22,6 +22,7 @@ from app.schemas.inventory import (
 )
 from app.schemas.customer import EntitlementItem
 from app.services import bookings, inventory
+from app.services.restock import notify_restock
 
 router = APIRouter(prefix="/api/v1", tags=["inventory and distribution"])
 Government = Annotated[Principal, Depends(require_roles(Role.GOVERNMENT_ADMIN))]
@@ -144,6 +145,9 @@ def record_stock(
     db.add(transaction)
     db.flush()
     db.add(AuditLog(actor_id=admin.user.id, target_id=transaction.id, action="stock.updated"))
+    if data.quantity_delta > 0:
+        month = bookings.service_today(bookings.now_utc()).replace(day=1)
+        notify_restock(db, shop_id, data.commodity_id, month, balance)
     result = StockItem.model_validate(transaction)
     db.commit()
     return result

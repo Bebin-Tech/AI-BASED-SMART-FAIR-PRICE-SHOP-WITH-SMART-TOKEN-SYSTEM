@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.identity import Base, CreatedAt
@@ -22,6 +22,20 @@ class Notification(CreatedAt, Base):
     event_id: Mapped[UUID]
     target_id: Mapped[UUID]
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RestockAlert(Base):
+    __tablename__ = "restock_alerts"
+    __table_args__ = (
+        UniqueConstraint("shop_id", "card_id", "commodity_id", "month"),
+        Index("ix_restock_alerts_stock", "shop_id", "commodity_id", "month"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(ForeignKey("ration_shops.id"))
+    card_id: Mapped[UUID] = mapped_column(ForeignKey("ration_cards.id"))
+    commodity_id: Mapped[UUID] = mapped_column(ForeignKey("commodities.id"))
+    month: Mapped[date] = mapped_column(Date)
 
 
 class ComplaintStatus(StrEnum):

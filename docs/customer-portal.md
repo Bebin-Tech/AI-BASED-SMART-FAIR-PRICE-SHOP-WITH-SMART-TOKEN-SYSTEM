@@ -50,4 +50,6 @@ Directions use the archived BharatMaps points and display their 2023 vintage. Th
 
 On a managed shop’s detail page, **Collection readiness** compares the customer’s remaining entitlement for the current IST month with the shop’s recorded stock. Unknown stock and insufficient stock have distinct labels. The check is advisory and does not reserve inventory.
 
+For a commodity with insufficient or unknown stock, **Notify me when enough stock arrives** sets a one-time in-app alert for that shop and the current IST month. Customers can cancel it from Collection Readiness. When a stock increase reaches the customer’s remaining entitlement, the notification links back to the shop. Subscriptions expire at month end.
+
 From **My bookings**, **Add to calendar** downloads an iCalendar file for an upcoming booking. It contains the slot and shop name and omits ration card and QR credentials. Changes made after downloading need to be updated in the calendar app.

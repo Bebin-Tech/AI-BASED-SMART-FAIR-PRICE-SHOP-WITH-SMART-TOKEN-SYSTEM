@@ -4,11 +4,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Float, String, and_, func, literal, or_, select
+from sqlalchemy import Float, String, and_, delete, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
 from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, OfficialShop, RationCard
+from app.models.engagement import RestockAlert
 from app.models.identity import AuditLog, District, Role, Shop, User
 from app.models.inventory import Inventory
 from app.schemas.customer import (
@@ -245,15 +246,50 @@ def collection_readiness(shop_id: UUID, db: DB, customer: Customer, response: Re
     if card_id is None:
         return CollectionReadiness(month=month, has_ration_card=False, items=[])
     rows = db.execute(
-        select(MonthlyEntitlement, Commodity, Inventory.on_hand)
+        select(MonthlyEntitlement, Commodity, Inventory.on_hand, RestockAlert.id)
         .select_from(MonthlyEntitlement)
         .join(Commodity, MonthlyEntitlement.commodity_id == Commodity.id)
         .outerjoin(Inventory, and_(Inventory.commodity_id == Commodity.id, Inventory.shop_id == shop_id))
+        .outerjoin(RestockAlert, and_(RestockAlert.shop_id == shop_id, RestockAlert.card_id == card_id,
+                                     RestockAlert.commodity_id == Commodity.id, RestockAlert.month == month))
         .where(MonthlyEntitlement.ration_card_id == card_id, MonthlyEntitlement.month == month,
                MonthlyEntitlement.allocated_quantity > MonthlyEntitlement.distributed_quantity)
         .order_by(Commodity.name, Commodity.id)
     )
     return CollectionReadiness(month=month, has_ration_card=True, items=[
-        CollectionReadinessItem(**inventory.entitlement_values(record, commodity).model_dump(), shop_quantity=stock)
-        for record, commodity, stock in rows
+        CollectionReadinessItem(**inventory.entitlement_values(record, commodity).model_dump(),
+                                shop_quantity=stock, restock_alert=alert_id is not None)
+        for record, commodity, stock, alert_id in rows
     ])
+
+
+@router.put("/shops/{shop_id}/restock-alerts/{commodity_id}", status_code=204)
+def subscribe_restock(shop_id: UUID, commodity_id: UUID, db: DB, customer: Customer) -> None:
+    bookings.shop_for_booking(db, shop_id, lock=True)
+    month = bookings.service_today(bookings.now_utc()).replace(day=1)
+    card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
+    entitlement = db.get(MonthlyEntitlement, (card_id, month, commodity_id)) if card_id else None
+    if entitlement is None or entitlement.allocated_quantity <= entitlement.distributed_quantity:
+        raise HTTPException(409, "No remaining entitlement for this commodity")
+    stock = db.get(Inventory, (shop_id, commodity_id))
+    if stock is not None and stock.on_hand >= entitlement.allocated_quantity - entitlement.distributed_quantity:
+        raise HTTPException(409, "There is already enough recorded stock")
+    alert = db.scalar(select(RestockAlert.id).where(
+        RestockAlert.shop_id == shop_id, RestockAlert.card_id == card_id,
+        RestockAlert.commodity_id == commodity_id, RestockAlert.month == month,
+    ))
+    if alert is None:
+        db.add(RestockAlert(shop_id=shop_id, card_id=card_id, commodity_id=commodity_id, month=month))
+    db.commit()
+
+
+@router.delete("/shops/{shop_id}/restock-alerts/{commodity_id}", status_code=204)
+def unsubscribe_restock(shop_id: UUID, commodity_id: UUID, db: DB, customer: Customer) -> None:
+    bookings.shop_for_booking(db, shop_id, lock=True)
+    month = bookings.service_today(bookings.now_utc()).replace(day=1)
+    card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
+    db.execute(delete(RestockAlert).where(
+        RestockAlert.shop_id == shop_id, RestockAlert.card_id == card_id,
+        RestockAlert.commodity_id == commodity_id, RestockAlert.month == month,
+    ))
+    db.commit()

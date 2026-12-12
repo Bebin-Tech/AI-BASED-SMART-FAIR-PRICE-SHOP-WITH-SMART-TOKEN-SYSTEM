@@ -104,6 +104,37 @@ def test_stock_ledger_updates_are_idempotent_and_never_negative(fixture):
     assert len(ledger) == 2 and {row["kind"] for row in ledger} == {"INCOMING", "ADJUSTMENT"}
 
 
+def test_restock_alert_notifies_once_at_remaining_entitlement(fixture):
+    client, shop, _, _, _, admin, _, _, _, customer, stranger, _, wheat, _, _ = prepare(fixture)
+    readiness = f"{CUSTOMER}/shops/{shop}/collection-readiness"
+    path = f"{CUSTOMER}/shops/{shop}/restock-alerts/{wheat}"
+
+    def notices(headers):
+        items = client.get("/api/v1/notifications", headers=headers).json()["items"]
+        return [item for item in items if item["kind"] == "restock_ready"]
+
+    assert client.put(path, headers=stranger).status_code == 409
+    assert client.put(path, headers=customer).status_code == 204
+    assert client.put(path, headers=customer).status_code == 204
+    assert any(row["restock_alert"] for row in client.get(readiness, headers=customer).json()["items"])
+    assert client.delete(path, headers=stranger).status_code == 204
+    assert movement(client, shop, admin, wheat, "2").status_code == 200
+    assert notices(customer) == []
+    assert client.delete(path, headers=customer).status_code == 204
+    assert movement(client, shop, admin, wheat, "1").status_code == 200
+    assert notices(customer) == []
+    assert client.put(path, headers=customer).status_code == 409
+    assert movement(client, shop, admin, wheat, "-1", "ADJUSTMENT").status_code == 200
+    assert client.put(path, headers=customer).status_code == 204
+    request_id = uuid4()
+    assert movement(client, shop, admin, wheat, "1", request_id=request_id).status_code == 200
+    assert movement(client, shop, admin, wheat, "1", request_id=request_id).status_code == 200
+    assert movement(client, shop, admin, wheat, "1").status_code == 200
+    assert [item["target_id"] for item in notices(customer)] == [shop]
+    assert notices(stranger) == []
+    assert all(not row["restock_alert"] for row in client.get(readiness, headers=customer).json()["items"])
+
+
 def test_distribution_rolls_back_every_item_if_stock_or_entitlement_fails(fixture):
     client, shop, _, month, allocations, admin, staff, _, _, customer, stranger, rice, wheat, booked, entry = prepare(fixture)
     url = f"{SHOPS}/{shop}/queue/{entry}/distribution"

@@ -114,6 +114,7 @@ class EntitlementPage(BaseModel):
 
 class CollectionReadinessItem(EntitlementItem):
     shop_quantity: Decimal | None
+    restock_alert: bool
 
 
 class CollectionReadiness(EntitlementPage):
