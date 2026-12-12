@@ -24,6 +24,7 @@ const navIcons = {
   queueDisplay: ClipboardList, liveQueue: ClipboardList, inventory: Package, distributions: ClipboardList, manageSlots: CalendarDays,
   demandForecast: ChartColumnIncreasing, status: Settings, commodityCatalog: Package, waitModel: ChartColumnIncreasing,
   customerProfile: UserRound, rationCard: ClipboardList, findShops: Store, entitlements: Package, bookings: CalendarDays, rationWallet: Package,
+  myRestockAlerts: Bell,
 }
 
 function NotificationLink({ root }) {
@@ -107,6 +108,7 @@ export function PortalLayout() {
     ['/household', 'familyMembers'],
     ['/assistant', 'rationAssistant'],
     ['/profile', 'customerProfile'], ['/ration-card', 'rationCard'], ['/shops', 'findShops'],
+    ['/restock-alerts', 'myRestockAlerts'],
     ['/entitlements', 'entitlements'], ['/bookings', 'bookings'], ['/distributions', 'distributions'],
   )
 

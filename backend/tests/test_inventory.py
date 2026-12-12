@@ -116,11 +116,20 @@ def test_restock_alert_notifies_once_at_remaining_entitlement(fixture):
     assert client.put(path, headers=stranger).status_code == 409
     assert client.put(path, headers=customer).status_code == 204
     assert client.put(path, headers=customer).status_code == 204
+    watches = f"{CUSTOMER}/restock-alerts"
+    assert client.get(watches).status_code == 401
+    listed = client.get(watches, headers=customer, params={"limit": 1})
+    assert listed.headers["cache-control"] == "no-store"
+    data = listed.json()
+    assert [(row["shop_id"], row["commodity_id"], row["commodity_name"]) for row in data["items"]] == [(shop, wheat, "Wheat")]
+    assert not data["has_more"]
+    assert client.get(watches, headers=stranger).json()["items"] == []
     assert any(row["restock_alert"] for row in client.get(readiness, headers=customer).json()["items"])
     assert client.delete(path, headers=stranger).status_code == 204
     assert movement(client, shop, admin, wheat, "2").status_code == 200
     assert notices(customer) == []
     assert client.delete(path, headers=customer).status_code == 204
+    assert client.get(watches, headers=customer).json()["items"] == []
     assert movement(client, shop, admin, wheat, "1").status_code == 200
     assert notices(customer) == []
     assert client.put(path, headers=customer).status_code == 409

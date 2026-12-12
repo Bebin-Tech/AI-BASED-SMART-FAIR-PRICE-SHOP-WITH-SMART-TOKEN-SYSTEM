@@ -52,4 +52,6 @@ On a managed shop’s detail page, **Collection readiness** compares the custome
 
 For a commodity with insufficient or unknown stock, **Notify me when enough stock arrives** sets a one-time in-app alert for that shop and the current IST month. Customers can cancel it from Collection Readiness. When a stock increase reaches the customer’s remaining entitlement, the notification links back to the shop. Subscriptions expire at month end.
 
+**My restock alerts** lists all of the signed-in customer's pending alerts for the current month, with shop and commodity details and a cancellation action. Find it in customer navigation or open it from Collection Readiness.
+
 From **My bookings**, **Add to calendar** downloads an iCalendar file for an upcoming booking. It contains the slot and shop name and omits ration card and QR credentials. Changes made after downloading need to be updated in the calendar app.

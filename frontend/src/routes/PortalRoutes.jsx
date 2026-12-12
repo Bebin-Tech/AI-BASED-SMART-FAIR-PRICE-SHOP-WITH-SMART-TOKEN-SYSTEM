@@ -13,6 +13,7 @@ import { AccountPage, OverviewPage, ShopsPage } from '../pages/PortalPages'
 import { ServiceStatus } from '../pages/ServiceStatus'
 import { EntitlementsPage, ProfilePage, RationCardPage } from '../pages/customer/CustomerRecords'
 import { ShopDetailsPage, ShopDiscoveryPage } from '../pages/customer/CustomerShops'
+import { RestockAlertsPage } from '../pages/customer/RestockAlerts'
 import { BookShopPage, BookingsPage, ReschedulePage } from '../pages/booking/BookingPages'
 import { ManageSlotsPage, VerifyTokenPage } from '../pages/booking/OperatorBooking'
 import { CustomerQueuePage, StaffQueuePage } from '../pages/queue/QueuePages'
@@ -157,6 +158,7 @@ export function PortalRoutes() {
                 <Route path="distributions" element={<CustomerDistributionsPage />} />
                 <Route path="distributions/:receiptId" element={<ReceiptPage />} />
                 <Route path="shops" element={<ShopDiscoveryPage />} />
+                <Route path="restock-alerts" element={<RestockAlertsPage />} />
                 <Route path="shops/:shopId" element={<ShopDetailsPage />} />
                 <Route path="shops/:shopId/book" element={<BookShopPage />} />
                 <Route path="bookings" element={<BookingsPage />} />

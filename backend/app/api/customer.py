@@ -15,6 +15,7 @@ from app.models.inventory import Inventory
 from app.schemas.customer import (
     Card, CardInput, CollectionReadiness, CollectionReadinessItem, DistrictPage, EntitlementPage, NearbyShop, NearbyShopPage,
     NearestShopSearch, Profile, ProfileInput, ShopPage, ShopSummary,
+    RestockAlertPage, RestockAlertSummary,
 )
 from app.services import bookings, inventory
 
@@ -263,6 +264,26 @@ def collection_readiness(shop_id: UUID, db: DB, customer: Customer, response: Re
     ])
 
 
+@router.get("/restock-alerts")
+def list_restock_alerts(db: DB, customer: Customer, response: Response,
+                        limit: PageSize = 20, offset: Offset = 0) -> RestockAlertPage:
+    response.headers["Cache-Control"] = "no-store"
+    month = bookings.service_today(bookings.now_utc()).replace(day=1)
+    rows = db.execute(
+        select(RestockAlert.id, RestockAlert.shop_id, Shop.name.label("shop_name"), Shop.code.label("shop_code"),
+               Shop.is_active.label("shop_active"), RestockAlert.commodity_id, Commodity.name.label("commodity_name"),
+               Commodity.name_ta.label("commodity_name_ta"), RestockAlert.month)
+        .join(RationCard, RationCard.id == RestockAlert.card_id)
+        .join(Shop, Shop.id == RestockAlert.shop_id)
+        .join(Commodity, Commodity.id == RestockAlert.commodity_id)
+        .where(RationCard.user_id == customer.user.id, RestockAlert.month == month)
+        .order_by(Shop.name, Commodity.name, RestockAlert.id)
+        .offset(offset).limit(limit + 1)
+    ).mappings().all()
+    return RestockAlertPage(items=[RestockAlertSummary.model_validate(row) for row in rows[:limit]],
+                            has_more=len(rows) > limit)
+
+
 @router.put("/shops/{shop_id}/restock-alerts/{commodity_id}", status_code=204)
 def subscribe_restock(shop_id: UUID, commodity_id: UUID, db: DB, customer: Customer) -> None:
     bookings.shop_for_booking(db, shop_id, lock=True)
@@ -285,7 +306,8 @@ def subscribe_restock(shop_id: UUID, commodity_id: UUID, db: DB, customer: Custo
 
 @router.delete("/shops/{shop_id}/restock-alerts/{commodity_id}", status_code=204)
 def unsubscribe_restock(shop_id: UUID, commodity_id: UUID, db: DB, customer: Customer) -> None:
-    bookings.shop_for_booking(db, shop_id, lock=True)
+    if db.scalar(select(Shop.id).where(Shop.id == shop_id).with_for_update()) is None:
+        raise HTTPException(404, "Shop not found")
     month = bookings.service_today(bookings.now_utc()).replace(day=1)
     card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
     db.execute(delete(RestockAlert).where(

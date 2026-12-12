@@ -119,3 +119,20 @@ class CollectionReadinessItem(EntitlementItem):
 
 class CollectionReadiness(EntitlementPage):
     items: list[CollectionReadinessItem]
+
+
+class RestockAlertSummary(BaseModel):
+    id: UUID
+    shop_id: UUID
+    shop_name: str
+    shop_code: str
+    shop_active: bool
+    commodity_id: UUID
+    commodity_name: str
+    commodity_name_ta: str | None
+    month: date
+
+
+class RestockAlertPage(BaseModel):
+    items: list[RestockAlertSummary]
+    has_more: bool

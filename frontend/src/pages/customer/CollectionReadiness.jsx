@@ -38,6 +38,7 @@ export function CollectionReadiness({ shopId }) {
 
   return <Panel>
     <h2>{t('collectionReadiness')}</h2>
+    <Link className="action-link" to="/portal/customer/restock-alerts">{t('myRestockAlerts')}</Link>
     <LoadState resource={resource} />
     {message && <p role="status">{t(message)}</p>}
     {data && !data.has_ration_card && <Link to="/portal/customer/ration-card">{t('readinessAddCard')}</Link>}
