@@ -61,6 +61,9 @@ class ShopSummary(BaseModel):
     district_name: str
     taluk: str | None = None
     directory_only: bool = False
+    details_source: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class DistrictPage(BaseModel):

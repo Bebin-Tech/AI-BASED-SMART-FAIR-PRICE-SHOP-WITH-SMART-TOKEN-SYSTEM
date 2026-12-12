@@ -83,7 +83,8 @@ def test_official_shop_discovery_keeps_managed_shops_separate(app_client):
     chennai, madurai, _, _ = catalog(app_client)
     with Session(app_client.app.state.engine, expire_on_commit=False) as db, db.begin():
         district = db.scalar(select(District).where(District.name == "Madurai"))
-        listing = OfficialShop(code="13AA001PN", district_id=district.id, locality="Melur", taluk="Melur")
+        listing = OfficialShop(code="13AA001PN", district_id=district.id, locality="Melur", taluk="Melur",
+                               latitude=10.03, longitude=78.34)
         db.add_all([listing, OfficialShop(code="MD-101", district_id=district.id)])
     headers = customer(app_client, "officialshops")
     url = f"{BASE}/shops"
@@ -97,6 +98,8 @@ def test_official_shop_discovery_keeps_managed_shops_separate(app_client):
     assert app_client.get(url, headers=headers, params={"q": listing.code}).json()["items"] == []
     details = app_client.get(f"{url}/{listing.id}", headers=headers).json()
     assert details["directory_only"] and details["taluk"] == "Melur" and details["address"] is None
+    assert (details["latitude"], details["longitude"]) == (10.03, 78.34)
+    assert details["working_hours"] is None and details["details_source"] is None
     assert app_client.get(f"{url}/{listing.id}/slots", headers=headers,
                           params={"date": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()}).status_code == 404
 

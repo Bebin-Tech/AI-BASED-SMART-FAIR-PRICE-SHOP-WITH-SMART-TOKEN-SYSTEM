@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import String, func, literal, or_, select
+from sqlalchemy import Float, String, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
@@ -123,9 +123,9 @@ def shop_summary(shop: Shop, district_name: str) -> ShopSummary:
 def official_shops():
     return select(
         OfficialShop.id, OfficialShop.code, (literal("Fair Price Shop ") + OfficialShop.code).label("name"),
-        OfficialShop.locality, literal(None, String()).label("address"),
-        literal(None, String()).label("working_hours"), OfficialShop.district_id,
+        OfficialShop.locality, OfficialShop.address, OfficialShop.working_hours, OfficialShop.district_id,
         District.name.label("district_name"), OfficialShop.taluk, literal(True).label("directory_only"),
+        OfficialShop.details_source, OfficialShop.latitude, OfficialShop.longitude,
     ).join(District, District.id == OfficialShop.district_id)
 
 
@@ -134,6 +134,8 @@ def discovery_shops(include_directory: bool):
         Shop.id, Shop.code, Shop.name, Shop.locality, Shop.address, Shop.working_hours,
         Shop.district_id, District.name.label("district_name"), literal(None, String()).label("taluk"),
         literal(False).label("directory_only"),
+        literal(None, String()).label("details_source"), literal(None, Float()).label("latitude"),
+        literal(None, Float()).label("longitude"),
     ).join(District, District.id == Shop.district_id).where(Shop.is_active.is_(True))
     if not include_directory:
         return managed.subquery()

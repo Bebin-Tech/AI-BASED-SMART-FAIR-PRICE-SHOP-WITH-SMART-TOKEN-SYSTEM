@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, Uuid, func
+from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Numeric, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.identity import Base, CreatedAt
@@ -31,6 +31,11 @@ class OfficialShop(Base):
     district_id: Mapped[UUID] = mapped_column(ForeignKey("districts.id"), index=True)
     locality: Mapped[str | None] = mapped_column(String(100))
     taluk: Mapped[str | None] = mapped_column(String(100))
+    address: Mapped[str | None] = mapped_column(String(240))
+    working_hours: Mapped[str | None] = mapped_column(String(120))
+    details_source: Mapped[str | None] = mapped_column(String(300))
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
 
 
 class RationCard(CreatedAt, UpdatedAt, Base):

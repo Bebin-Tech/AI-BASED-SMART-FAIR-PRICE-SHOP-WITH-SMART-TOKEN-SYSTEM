@@ -93,6 +93,9 @@ export function ShopDetailsPage() {
   const { search } = useLocation()
   const resource = useCustomerQuery(`/shops/${encodeURIComponent(shopId)}`)
   const shop = resource.data
+  const destination = shop && Number.isFinite(shop.latitude) && Number.isFinite(shop.longitude)
+    ? encodeURIComponent(`${shop.latitude},${shop.longitude}`) : null
+  const hoursSource = t('hoursSourceUrl')
 
   return (
     <Panel>
@@ -104,9 +107,15 @@ export function ShopDetailsPage() {
           <dl className="account-details">
             <div><dt>{t('shopCode')}</dt><dd>{shop.code}</dd></div>
             {shop.taluk && <div><dt>{t('shopTaluk')}</dt><dd>{shop.taluk}</dd></div>}
-            <div><dt>{t('address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
-            <div><dt>{t('workingHours')}</dt><dd>{shop.working_hours || t('notListed')}</dd></div>
+            <div><dt>{t(shop.directory_only && shop.address ? 'publishedShopArea' : 'address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
+            <div><dt>{t(shop.directory_only && shop.working_hours ? 'standardShopHours' : 'workingHours')}</dt>
+              <dd>{shop.working_hours || t('notListed')}</dd></div>
           </dl>
+          {shop.details_source && <p><a href={shop.details_source}>{t('assemblyShopSource')}</a></p>}
+          {shop.directory_only && shop.working_hours && <p><a href={hoursSource}>{t('shopHoursSource')}</a></p>}
+          {destination && <p><a className="action-link" href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`}>
+            {t('archivedShopDirections')}
+          </a></p>}
           {shop.directory_only ? <p>{t('officialShopSource')}</p> :
             <Link className="accent action-link" to="book">{t('bookSlot')}</Link>}
         </>

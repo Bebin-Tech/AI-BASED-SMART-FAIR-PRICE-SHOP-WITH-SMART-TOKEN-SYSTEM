@@ -42,4 +42,6 @@ To load the directory, migrate the target database to head, install DuckDB in th
 python -m app.core.official_shop_import /path/to/Bharatmaps_DoFD_PDS_2023.parquet
 ```
 
-The command validates the file checksum, maps historical district spellings to the current directory, and checks all 38 districts before committing. Rerunning the same snapshot preserves listing IDs and existing shop records.
+The command validates the file checksum, maps historical district spellings to the current directory, and checks all 38 districts before committing. Rerunning the same snapshot preserves listing IDs and managed shops.
+
+Directions use the archived BharatMaps points and display their 2023 vintage. The [Namakkal Assembly record](https://tnlasdigital.tn.gov.in/jspui/retrieve/896801#page=183) and [Tiruppur Assembly record](https://www.tnlasdigital.tn.gov.in/jspui/retrieve/939444#page=55) provide shop-code-matched area descriptions. For the SRV Nagar shop, the Assembly identifies it as full-time, so the app displays the published [Civil Supplies standard full-time hours](https://consumer.tn.gov.in/service_standards.htm). The directory leaves unverified shop-specific hours and street addresses blank.
