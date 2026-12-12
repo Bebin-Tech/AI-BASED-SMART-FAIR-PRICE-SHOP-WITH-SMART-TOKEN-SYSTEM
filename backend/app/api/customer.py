@@ -10,8 +10,9 @@ from sqlalchemy.exc import IntegrityError
 from app.api.dependencies import DB, Principal, require_roles
 from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, OfficialShop, RationCard
 from app.models.identity import AuditLog, District, Role, Shop, User
+from app.models.inventory import Inventory
 from app.schemas.customer import (
-    Card, CardInput, DistrictPage, EntitlementPage, NearbyShop, NearbyShopPage,
+    Card, CardInput, CollectionReadiness, CollectionReadinessItem, DistrictPage, EntitlementPage, NearbyShop, NearbyShopPage,
     NearestShopSearch, Profile, ProfileInput, ShopPage, ShopSummary,
 )
 from app.services import bookings, inventory
@@ -233,3 +234,26 @@ def get_entitlements(db: DB, customer: Customer, response: Response) -> Entitlem
     return EntitlementPage(
         month=month, has_ration_card=True, items=[inventory.entitlement_values(*row) for row in rows],
     )
+
+
+@router.get("/shops/{shop_id}/collection-readiness")
+def collection_readiness(shop_id: UUID, db: DB, customer: Customer, response: Response) -> CollectionReadiness:
+    response.headers["Cache-Control"] = "no-store"
+    bookings.shop_for_booking(db, shop_id)
+    month = bookings.service_today(bookings.now_utc()).replace(day=1)
+    card_id = db.scalar(select(RationCard.id).where(RationCard.user_id == customer.user.id))
+    if card_id is None:
+        return CollectionReadiness(month=month, has_ration_card=False, items=[])
+    rows = db.execute(
+        select(MonthlyEntitlement, Commodity, Inventory.on_hand)
+        .select_from(MonthlyEntitlement)
+        .join(Commodity, MonthlyEntitlement.commodity_id == Commodity.id)
+        .outerjoin(Inventory, and_(Inventory.commodity_id == Commodity.id, Inventory.shop_id == shop_id))
+        .where(MonthlyEntitlement.ration_card_id == card_id, MonthlyEntitlement.month == month,
+               MonthlyEntitlement.allocated_quantity > MonthlyEntitlement.distributed_quantity)
+        .order_by(Commodity.name, Commodity.id)
+    )
+    return CollectionReadiness(month=month, has_ration_card=True, items=[
+        CollectionReadinessItem(**inventory.entitlement_values(record, commodity).model_dump(), shop_quantity=stock)
+        for record, commodity, stock in rows
+    ])

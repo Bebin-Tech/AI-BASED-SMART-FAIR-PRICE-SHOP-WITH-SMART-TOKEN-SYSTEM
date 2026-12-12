@@ -36,6 +36,13 @@ async function mockCustomer(page) {
       const matches = !url.searchParams.has('q') || url.searchParams.get('q') === shop.code
       return route.fulfill({ json: { items: matches ? [shop] : [], has_more: false } })
     }
+    if (path.endsWith('/collection-readiness')) return route.fulfill({ json: {
+      month: '2026-12-01', has_ration_card: true,
+      items: [
+        { commodity_id: 'rice', name: 'Rice', unit: 'kg', remaining_quantity: '16.875', shop_quantity: '10.000' },
+        { commodity_id: 'dal', name: 'Dal', unit: 'kg', remaining_quantity: '2.000', shop_quantity: null },
+      ],
+    } })
     if (path.endsWith(shop.id)) return route.fulfill({ json: shop })
     if (path.endsWith('/entitlements')) return route.fulfill({ json: {
       month: '2026-12-01', has_ration_card: true, items: [
@@ -69,6 +76,11 @@ async function searchAndView(page, location) {
   await expect(page.getByRole('heading', { name: location.name, exact: true })).toBeVisible()
   await expect(page.getByText(location.address)).toBeVisible()
   await expect(page.getByText(location.working_hours)).toBeVisible()
+  if (location === shop) {
+    await expect(page.getByRole('heading', { name: 'Collection readiness' })).toBeVisible()
+    await expect(page.getByText('Below your remaining entitlement')).toBeVisible()
+    await expect(page.getByText('Stock record unavailable')).toBeVisible()
+  }
   await page.getByRole('link', { name: 'Back to shops' }).click()
   await expect(page.getByLabel('Name, location or shop ID')).toHaveValue(location.code)
 }

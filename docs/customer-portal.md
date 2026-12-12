@@ -47,3 +47,7 @@ The command validates the file checksum, maps historical district spellings to t
 Directions use the archived BharatMaps points and display their 2023 vintage. The [Namakkal Assembly record](https://tnlasdigital.tn.gov.in/jspui/retrieve/896801#page=183) and [Tiruppur Assembly record](https://www.tnlasdigital.tn.gov.in/jspui/retrieve/939444#page=55) provide shop-code-matched area descriptions. For the SRV Nagar shop, the Assembly identifies it as full-time, so the app displays the published [Civil Supplies standard full-time hours](https://consumer.tn.gov.in/service_standards.htm). The directory leaves unverified shop-specific hours and street addresses blank.
 
 **Use my location** requests browser permission on demand and ranks mapped shops by approximate straight-line distance. Search and district filters still apply. The browser rounds the location and sends it in the request body over HTTPS. The API uses it to answer that request and does not write it to the database. **Clear location** returns to the regular listing.
+
+On a managed shop’s detail page, **Collection readiness** compares the customer’s remaining entitlement for the current IST month with the shop’s recorded stock. Unknown stock and insufficient stock have distinct labels. The check is advisory and does not reserve inventory.
+
+From **My bookings**, **Add to calendar** downloads an iCalendar file for an upcoming booking. It contains the slot and shop name and omits ration card and QR credentials. Changes made after downloading need to be updated in the calendar app.

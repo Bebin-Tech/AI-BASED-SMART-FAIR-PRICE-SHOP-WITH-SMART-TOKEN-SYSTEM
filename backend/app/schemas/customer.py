@@ -110,3 +110,11 @@ class EntitlementPage(BaseModel):
     month: date
     has_ration_card: bool
     items: list[EntitlementItem]
+
+
+class CollectionReadinessItem(EntitlementItem):
+    shop_quantity: Decimal | None
+
+
+class CollectionReadiness(EntitlementPage):
+    items: list[CollectionReadinessItem]

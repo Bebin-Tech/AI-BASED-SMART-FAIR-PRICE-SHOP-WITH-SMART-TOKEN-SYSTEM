@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/language'
 import { useResourceQuery } from '../../hooks/useCustomerQuery'
 import { downloadToken, readBooking, writeBooking } from '../../services/bookings'
 import { collectionDate } from '../../utils/bookingTimes'
+import { downloadCollectionCalendar } from '../../utils/collectionCalendar'
 import { LoadState } from '../customer/CustomerRecords'
 
 const BASE = '/customer/bookings'
@@ -153,6 +154,10 @@ function BookingCard({ booking, refresh }) {
     <TokenTicket booking={booking}>
       <div className="booking-actions">
         <Link className="secondary" to={`${booking.id}/queue`}>{t('viewQueue')}</Link>
+        {['BOOKED', 'CONFIRMED'].includes(booking.status) && new Date(booking.ends_at).getTime() > Date.now() &&
+          <Button type="button" variant="secondary" onClick={() => downloadCollectionCalendar(booking, t('calendarCollectionTitle'))}>
+            {t('downloadCollectionCalendar')}
+          </Button>}
         {booking.has_qr && <Button variant="secondary" disabled={pending} onClick={() => handle('download')}>{t('downloadQr')}</Button>}
         {booking.can_manage && <>
           <Link className="secondary" to={`${booking.id}/reschedule`}>{t('reschedule')}</Link>

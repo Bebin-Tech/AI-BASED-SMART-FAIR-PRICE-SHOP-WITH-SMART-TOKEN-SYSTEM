@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+from uuid import UUID
 
 import pytest
 from alembic import command
@@ -14,6 +15,7 @@ from app.core.security import passwords
 from app.main import create_app
 from app.models.customer import Commodity, MonthlyEntitlement, OfficialShop, RationCard
 from app.models.identity import District, Role, Shop, User
+from app.models.inventory import Inventory
 
 BASE = "/api/v1/customer"
 PASSWORD = "password-only-for-tests"
@@ -179,6 +181,7 @@ def test_shop_discovery_filters_pagination_and_active_detail(app_client):
 
 
 def test_entitlements_read_current_month_and_use_stored_quantities(app_client):
+    _, _, shop_id, inactive_id = catalog(app_client)
     first = customer(app_client, "first")
     second = customer(app_client, "second")
     assert app_client.get(f"{BASE}/entitlements", headers=second).json()["has_ration_card"] is False
@@ -188,15 +191,29 @@ def test_entitlements_read_current_month_and_use_stored_quantities(app_client):
     with Session(app_client.app.state.engine) as db:
         ration_card = db.scalars(select(RationCard)).one()
         rice = Commodity(code="RICE", name="Rice", name_ta="அரிசி", unit="kg")
-        db.add(rice)
+        dal = Commodity(code="DAL", name="Dal", unit="kg")
+        db.add_all([rice, dal])
         db.flush()
         db.add(MonthlyEntitlement(ration_card_id=ration_card.id, month=now, commodity_id=rice.id,
                                   allocated_quantity=Decimal("20.000"), distributed_quantity=Decimal("3.125")))
+        db.add(MonthlyEntitlement(ration_card_id=ration_card.id, month=now, commodity_id=dal.id,
+                                  allocated_quantity=Decimal("2"), distributed_quantity=Decimal("0")))
+        db.add(Inventory(shop_id=UUID(shop_id), commodity_id=rice.id, on_hand=Decimal("9.5"), low_stock_level=0))
         db.commit()
     result = app_client.get(f"{BASE}/entitlements", headers=first).json()
     assert result["month"] == now.isoformat()
-    assert result["items"][0]["remaining_quantity"] == "16.875"
+    assert next(item for item in result["items"] if item["name"] == "Rice")["remaining_quantity"] == "16.875"
     assert app_client.get(f"{BASE}/entitlements", headers=second).json()["items"] == []
+    readiness = f"{BASE}/shops/{shop_id}/collection-readiness"
+    response = app_client.get(readiness, headers=first)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    items = {item["name"]: item for item in response.json()["items"]}
+    assert items["Rice"]["shop_quantity"] == "9.500" and items["Rice"]["remaining_quantity"] == "16.875"
+    assert items["Dal"]["shop_quantity"] is None
+    assert app_client.get(readiness, headers=second).json()["items"] == []
+    assert app_client.get(readiness).status_code == 401
+    assert app_client.get(f"{BASE}/shops/{inactive_id}/collection-readiness", headers=first).status_code == 404
 
 
 def test_customer_routes_reject_staff_and_administrators(app_client):

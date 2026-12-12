@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 const fixture = JSON.parse(process.env.FPS_E2E_BOOKING_FIXTURE || 'null')
 
@@ -10,6 +11,7 @@ async function signIn(page, account) {
 }
 
 test('customer sees only available collection slots and books the selected slot', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'))
   const shopId = '1f2943d4-6b99-4a45-8c93-eee673bab7ea'
   let booked
   const available = {
@@ -42,6 +44,14 @@ test('customer sees only available collection slots and books the selected slot'
   await page.getByRole('button', { name: 'Book collection slot' }).click()
   await expect(page.getByRole('heading', { name: 'TEST-20270101-001' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Download QR token' })).toBeVisible()
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Add to calendar' }).click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toBe('smartration-collection.ics')
+  const calendar = await readFile(await download.path(), 'utf8')
+  expect(calendar).toContain('DTSTART:20270101T043000Z\r\nDTEND:20270101T053000Z')
+  expect(calendar).toContain('LOCATION:Test collection shop')
+  expect(calendar).not.toContain('TEST-20270101-001')
 })
 
 test('live Phase 5 · customer books, downloads, reschedules and cancels', async ({ page }) => {

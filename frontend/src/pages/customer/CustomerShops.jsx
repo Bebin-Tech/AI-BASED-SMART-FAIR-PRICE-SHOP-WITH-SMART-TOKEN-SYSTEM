@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/language'
 import { useCustomerQuery, useResourceQuery } from '../../hooks/useCustomerQuery'
 import { findNearestShops } from '../../services/customer'
 import { LoadState } from './CustomerRecords'
+import { CollectionReadiness } from './CollectionReadiness'
 
 const PAGE_SIZE = 12
 
@@ -139,29 +140,32 @@ export function ShopDetailsPage() {
   const hoursSource = t('hoursSourceUrl')
 
   return (
-    <Panel>
-      <h1>{shop?.name || t('shopDetails')}</h1>
-      <LoadState resource={resource} />
-      {shop && (
-        <>
-          <Location shop={shop} />
-          <dl className="account-details">
-            <div><dt>{t('shopCode')}</dt><dd>{shop.code}</dd></div>
-            {shop.taluk && <div><dt>{t('shopTaluk')}</dt><dd>{shop.taluk}</dd></div>}
-            <div><dt>{t(shop.directory_only && shop.address ? 'publishedShopArea' : 'address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
-            <div><dt>{t(shop.directory_only && shop.working_hours ? 'standardShopHours' : 'workingHours')}</dt>
-              <dd>{shop.working_hours || t('notListed')}</dd></div>
-          </dl>
-          {shop.details_source && <p><a href={shop.details_source}>{t('assemblyShopSource')}</a></p>}
-          {shop.directory_only && shop.working_hours && <p><a href={hoursSource}>{t('shopHoursSource')}</a></p>}
-          {destination && <p><a className="action-link" href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`}>
-            {t('archivedShopDirections')}
-          </a></p>}
-          {shop.directory_only ? <p>{t('officialShopSource')}</p> :
-            <Link className="accent action-link" to="book">{t('bookSlot')}</Link>}
-        </>
-      )}
-      <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>
-    </Panel>
+    <div className="grid gap-4">
+      <Panel>
+        <h1>{shop?.name || t('shopDetails')}</h1>
+        <LoadState resource={resource} />
+        {shop && (
+          <>
+            <Location shop={shop} />
+            <dl className="account-details">
+              <div><dt>{t('shopCode')}</dt><dd>{shop.code}</dd></div>
+              {shop.taluk && <div><dt>{t('shopTaluk')}</dt><dd>{shop.taluk}</dd></div>}
+              <div><dt>{t(shop.directory_only && shop.address ? 'publishedShopArea' : 'address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
+              <div><dt>{t(shop.directory_only && shop.working_hours ? 'standardShopHours' : 'workingHours')}</dt>
+                <dd>{shop.working_hours || t('notListed')}</dd></div>
+            </dl>
+            {shop.details_source && <p><a href={shop.details_source}>{t('assemblyShopSource')}</a></p>}
+            {shop.directory_only && shop.working_hours && <p><a href={hoursSource}>{t('shopHoursSource')}</a></p>}
+            {destination && <p><a className="action-link" href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`}>
+              {t('archivedShopDirections')}
+            </a></p>}
+            {shop.directory_only ? <p>{t('officialShopSource')}</p> :
+              <Link className="accent action-link" to="book">{t('bookSlot')}</Link>}
+          </>
+        )}
+        <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>
+      </Panel>
+      {shop && !shop.directory_only && <CollectionReadiness key={shop.id} shopId={shop.id} />}
+    </div>
   )
 }
