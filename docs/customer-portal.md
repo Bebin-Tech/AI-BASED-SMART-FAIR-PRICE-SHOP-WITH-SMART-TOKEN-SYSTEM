@@ -54,4 +54,6 @@ For a commodity with insufficient or unknown stock, **Notify me when enough stoc
 
 **My restock alerts** lists all of the signed-in customer's pending alerts for the current month, with shop and commodity details and a cancellation action. Find it in customer navigation or open it from Collection Readiness.
 
+From this page, **Enable mobile push** asks the browser for permission and enrolls that browser for restock notifications. On iOS and iPadOS, open the app from the Home Screen. **Turn off mobile push** removes the device registration while keeping the in-app inbox. Push notifications point to the inbox and omit shop, item, and ration-card details from the lock screen.
+
 From **My bookings**, **Add to calendar** downloads an iCalendar file for an upcoming booking. It contains the slot and shop name and omits ration card and QR credentials. Changes made after downloading need to be updated in the calendar app.

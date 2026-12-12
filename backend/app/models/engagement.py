@@ -38,6 +38,16 @@ class RestockAlert(Base):
     month: Mapped[date] = mapped_column(Date)
 
 
+class RestockPushDevice(Base):
+    __tablename__ = "restock_push_devices"
+
+    endpoint: Mapped[str] = mapped_column(String(1024), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    p256dh: Mapped[str] = mapped_column(String(100))
+    auth: Mapped[str] = mapped_column(String(32))
+    language: Mapped[str] = mapped_column(String(2))
+
+
 class ComplaintStatus(StrEnum):
     OPEN = "OPEN"
     IN_REVIEW = "IN_REVIEW"

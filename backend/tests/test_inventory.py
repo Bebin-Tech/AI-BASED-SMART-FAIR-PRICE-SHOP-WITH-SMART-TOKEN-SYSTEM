@@ -1,7 +1,10 @@
+from base64 import urlsafe_b64encode
 from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
+from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1, generate_private_key
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -104,10 +107,25 @@ def test_stock_ledger_updates_are_idempotent_and_never_negative(fixture):
     assert len(ledger) == 2 and {row["kind"] for row in ledger} == {"INCOMING", "ADJUSTMENT"}
 
 
-def test_restock_alert_notifies_once_at_remaining_entitlement(fixture):
+def test_restock_alert_notifies_once_at_remaining_entitlement(fixture, monkeypatch):
     client, shop, _, _, _, admin, _, _, _, customer, stranger, _, wheat, _, _ = prepare(fixture)
     readiness = f"{CUSTOMER}/shops/{shop}/collection-readiness"
     path = f"{CUSTOMER}/shops/{shop}/restock-alerts/{wheat}"
+    push = f"{CUSTOMER}/restock-push"
+    monkeypatch.setenv("WEB_PUSH_PUBLIC_KEY", "public-test-config")
+    monkeypatch.setenv("WEB_PUSH_PRIVATE_KEY", "private-test-config")
+    deliveries = []
+    monkeypatch.setattr("app.services.web_push.send_device", lambda device, key: deliveries.append(device.endpoint) or True)
+    raw = generate_private_key(SECP256R1()).public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+    device = {"endpoint": "https://fcm.googleapis.com/fcm/send/private-fixture",
+              "keys": {"p256dh": urlsafe_b64encode(raw).decode().rstrip("="), "auth": "AAAAAAAAAAAAAAAAAAAAAA"}}
+    assert client.get(push, headers=customer).json() == {"public_key": "public-test-config"}
+    assert client.put(push, headers=customer, json={**device, "endpoint": "https://example.org/push"}).status_code == 422
+    assert client.put(push, headers=customer, json=device).status_code == 204
+    status = {"endpoint": device["endpoint"]}
+    assert client.post(push + "/status", headers=customer, json=status).json() == {"enabled": True}
+    assert client.post(push + "/status", headers=stranger, json=status).json() == {"enabled": False}
+    assert client.request("DELETE", push, headers=stranger, json=status).status_code == 204
 
     def notices(headers):
         items = client.get("/api/v1/notifications", headers=headers).json()["items"]
@@ -141,6 +159,9 @@ def test_restock_alert_notifies_once_at_remaining_entitlement(fixture):
     assert movement(client, shop, admin, wheat, "1").status_code == 200
     assert [item["target_id"] for item in notices(customer)] == [shop]
     assert notices(stranger) == []
+    assert deliveries == [device["endpoint"]]
+    assert client.request("DELETE", push, headers=customer, json=status).status_code == 204
+    assert client.post(push + "/status", headers=customer, json=status).json() == {"enabled": False}
     assert all(not row["restock_alert"] for row in client.get(readiness, headers=customer).json()["items"])
 
 

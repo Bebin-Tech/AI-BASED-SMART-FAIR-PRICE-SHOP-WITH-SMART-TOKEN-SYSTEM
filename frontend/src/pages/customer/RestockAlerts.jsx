@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/language'
 import { useCustomerQuery } from '../../hooks/useCustomerQuery'
 import { writeBooking } from '../../services/bookings'
 import { LoadState } from './CustomerRecords'
+import { RestockPushSettings } from './RestockPushSettings'
 
 const PAGE_SIZE = 20
 
@@ -40,6 +41,7 @@ export function RestockAlertsPage() {
   return <Panel>
     <h1>{t('myRestockAlerts')}</h1>
     <p className="muted">{t('myRestockAlertsHint')}</p>
+    <RestockPushSettings />
     <LoadState resource={alerts} />
     {message && <p role="status">{t(message)}</p>}
     {items?.length === 0 && <EmptyState action={

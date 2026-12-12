@@ -44,3 +44,29 @@ self.addEventListener('fetch', event => {
     event.respondWith(staticAsset(request))
   }
 })
+
+self.addEventListener('push', event => {
+  let message
+  try {
+    message = event.data?.json()
+  } catch {
+    return
+  }
+  if (!message || message.title !== 'SmartRation' || typeof message.body !== 'string') return
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body, tag: 'smartration-restock',
+    icon: '/smart-ration-192.png',
+  }))
+})
+
+self.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'smartration-restock') return
+  event.notification.close()
+  const destination = new URL('/portal/customer/notifications', self.location.origin).href
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const inbox = windows.find(client => client.url === destination)
+    if (inbox) await inbox.focus()
+    else await self.clients.openWindow(destination)
+  })())
+})

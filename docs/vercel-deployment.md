@@ -12,6 +12,8 @@ Both projects build from GitHub `main`. The frontend proxies `/api` to FastAPI s
 
 ## Deploy a release
 
+Set `WEB_PUSH_PUBLIC_KEY` and sensitive `WEB_PUSH_PRIVATE_KEY` on the API project to enable restock Web Push. Use a persistent P-256 VAPID pair with the uncompressed public point and private scalar encoded as unpadded base64url. `WEB_PUSH_SUBJECT` can override the default HTTPS contact URI. Replacing the key pair requires customers to re-enroll their browsers.
+
 1. Run backend tests, the frontend build, and relevant Playwright tests. Record the current production deployment URL for **each** project.
 2. Review migrations and verify the backup or restore point in Neon. For changes that span releases, keep the schema compatible with the currently deployed API and its rollback target.
 3. Apply backward-compatible migrations before pushing application code. Use the intended production project and the Neon direct connection for schema changes. Keep production connection strings and signing keys in Vercel, outside Git and browser-exposed variables.

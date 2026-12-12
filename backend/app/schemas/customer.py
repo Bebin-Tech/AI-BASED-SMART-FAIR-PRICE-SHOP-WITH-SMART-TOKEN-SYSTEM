@@ -1,10 +1,14 @@
 import re
+from base64 import urlsafe_b64decode
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
+from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1, EllipticCurvePublicKey
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+
+from app.services.web_push import allowed_endpoint
 
 
 class ProfileInput(BaseModel):
@@ -136,3 +140,31 @@ class RestockAlertSummary(BaseModel):
 class RestockAlertPage(BaseModel):
     items: list[RestockAlertSummary]
     has_more: bool
+
+
+class PushEndpoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    endpoint: Annotated[str, Field(max_length=1024)]
+
+    @field_validator("endpoint")
+    @classmethod
+    def validate_endpoint(cls, value: str) -> str:
+        if not allowed_endpoint(value):
+            raise ValueError("Unsupported browser push provider")
+        return value
+
+
+class PushKeys(BaseModel):
+    p256dh: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{87}$")]
+    auth: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{22}$")]
+
+    @field_validator("p256dh")
+    @classmethod
+    def validate_public_key(cls, value: str) -> str:
+        EllipticCurvePublicKey.from_encoded_point(SECP256R1(), urlsafe_b64decode(value + "="))
+        return value
+
+
+class PushDeviceInput(PushEndpoint):
+    keys: PushKeys
+    language: Literal["en", "ta"] = "en"

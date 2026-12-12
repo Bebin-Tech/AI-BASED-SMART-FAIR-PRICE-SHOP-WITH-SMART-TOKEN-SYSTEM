@@ -11,7 +11,7 @@ from app.models.identity import User
 from app.services.notifications import notify
 
 
-def notify_restock(db: Session, shop_id: UUID, commodity_id: UUID, month: date, balance: Decimal) -> None:
+def notify_restock(db: Session, shop_id: UUID, commodity_id: UUID, month: date, balance: Decimal) -> tuple[UUID, ...]:
     """Deliver one-shot alerts inside the stock transaction, under the shop lock."""
     for_stock = (RestockAlert.shop_id == shop_id, RestockAlert.commodity_id == commodity_id)
     db.execute(delete(RestockAlert).where(*for_stock, RestockAlert.month < month))
@@ -31,3 +31,4 @@ def notify_restock(db: Session, shop_id: UUID, commodity_id: UUID, month: date, 
         notify(db, user_id, "restock_ready", shop_id, event_id=alert_id)
     if alerts:
         db.execute(delete(RestockAlert).where(RestockAlert.id.in_([row.id for row in alerts])))
+    return tuple({row.user_id for row in alerts})

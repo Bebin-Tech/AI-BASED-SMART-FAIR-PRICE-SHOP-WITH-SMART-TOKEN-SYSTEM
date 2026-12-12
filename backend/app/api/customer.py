@@ -5,19 +5,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import Float, String, and_, delete, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
 from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, OfficialShop, RationCard
-from app.models.engagement import RestockAlert
+from app.models.engagement import RestockAlert, RestockPushDevice
 from app.models.identity import AuditLog, District, Role, Shop, User
 from app.models.inventory import Inventory
 from app.schemas.customer import (
     Card, CardInput, CollectionReadiness, CollectionReadinessItem, DistrictPage, EntitlementPage, NearbyShop, NearbyShopPage,
     NearestShopSearch, Profile, ProfileInput, ShopPage, ShopSummary,
-    RestockAlertPage, RestockAlertSummary,
+    PushDeviceInput, PushEndpoint, RestockAlertPage, RestockAlertSummary,
 )
 from app.services import bookings, inventory
+from app.services.web_push import public_key
 
 router = APIRouter(prefix="/api/v1/customer", tags=["customer"])
 Customer = Annotated[Principal, Depends(require_roles(Role.CUSTOMER))]
@@ -282,6 +285,45 @@ def list_restock_alerts(db: DB, customer: Customer, response: Response,
     ).mappings().all()
     return RestockAlertPage(items=[RestockAlertSummary.model_validate(row) for row in rows[:limit]],
                             has_more=len(rows) > limit)
+
+
+@router.get("/restock-push")
+def push_configuration(customer: Customer, response: Response) -> dict[str, str | None]:
+    response.headers["Cache-Control"] = "no-store"
+    return {"public_key": public_key()}
+
+
+@router.post("/restock-push/status")
+def push_status(data: PushEndpoint, db: DB, customer: Customer, response: Response) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "no-store"
+    owner = db.scalar(select(RestockPushDevice.user_id).where(RestockPushDevice.endpoint == data.endpoint))
+    return {"enabled": owner == customer.user.id}
+
+
+@router.put("/restock-push", status_code=204)
+def enable_push(data: PushDeviceInput, db: DB, customer: Customer) -> None:
+    if not public_key():
+        raise HTTPException(503, "Mobile push is unavailable")
+    owner = customer.user.id
+    lock_customer(db, owner)
+    registrations = db.scalar(select(func.count()).select_from(RestockPushDevice).where(
+        RestockPushDevice.user_id == owner, RestockPushDevice.endpoint != data.endpoint,
+    ))
+    if registrations >= 5:
+        raise HTTPException(409, "Too many push devices")
+    insert = postgres_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
+    fields = {"user_id": owner, "p256dh": data.keys.p256dh, "auth": data.keys.auth, "language": data.language}
+    db.execute(insert(RestockPushDevice).values(endpoint=data.endpoint, **fields)
+               .on_conflict_do_update(index_elements=["endpoint"], set_=fields))
+    db.commit()
+
+
+@router.delete("/restock-push", status_code=204)
+def disable_push(data: PushEndpoint, db: DB, customer: Customer) -> None:
+    db.execute(delete(RestockPushDevice).where(
+        RestockPushDevice.endpoint == data.endpoint, RestockPushDevice.user_id == customer.user.id,
+    ))
+    db.commit()
 
 
 @router.put("/shops/{shop_id}/restock-alerts/{commodity_id}", status_code=204)

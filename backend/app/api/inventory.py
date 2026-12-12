@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 
@@ -23,6 +23,7 @@ from app.schemas.inventory import (
 from app.schemas.customer import EntitlementItem
 from app.services import bookings, inventory
 from app.services.restock import notify_restock
+from app.services.web_push import send_restock_push
 
 router = APIRouter(prefix="/api/v1", tags=["inventory and distribution"])
 Government = Annotated[Principal, Depends(require_roles(Role.GOVERNMENT_ADMIN))]
@@ -121,6 +122,7 @@ def shop_stock_history(
 @router.post("/shops/{shop_id}/stock-transactions")
 def record_stock(
     shop_id: UUID, data: StockInput, admin: ShopAdmin, operator: ShopOperator, db: DB,
+    request: Request, background: BackgroundTasks,
 ) -> StockItem:
     bookings.shop_for_booking(db, shop_id, lock=True)
     prior = db.scalar(select(StockTransaction).where(
@@ -145,11 +147,14 @@ def record_stock(
     db.add(transaction)
     db.flush()
     db.add(AuditLog(actor_id=admin.user.id, target_id=transaction.id, action="stock.updated"))
+    recipients = ()
     if data.quantity_delta > 0:
         month = bookings.service_today(bookings.now_utc()).replace(day=1)
-        notify_restock(db, shop_id, data.commodity_id, month, balance)
+        recipients = notify_restock(db, shop_id, data.commodity_id, month, balance)
     result = StockItem.model_validate(transaction)
     db.commit()
+    if recipients:
+        background.add_task(send_restock_push, request.app.state.engine, recipients)
     return result
 
 
