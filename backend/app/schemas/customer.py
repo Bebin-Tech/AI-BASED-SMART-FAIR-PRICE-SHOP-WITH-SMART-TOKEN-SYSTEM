@@ -59,6 +59,8 @@ class ShopSummary(BaseModel):
     working_hours: str | None
     district_id: UUID
     district_name: str
+    taluk: str | None = None
+    directory_only: bool = False
 
 
 class DistrictPage(BaseModel):

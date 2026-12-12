@@ -102,6 +102,7 @@ export function BookShopPage() {
   const { shopId } = useParams()
   const { t } = useLanguage()
   const resource = useResourceQuery(`/customer/shops/${encodeURIComponent(shopId)}`, readBooking)
+  if (resource.data?.directory_only) return <Panel><h1>{t('bookSlot')}</h1><p>{t('officialShopSource')}</p></Panel>
   if (resource.data) return <BookingForm key={shopId} shop={resource.data} />
   return <Panel><h1>{t('bookSlot')}</h1><LoadState resource={resource} /></Panel>
 }

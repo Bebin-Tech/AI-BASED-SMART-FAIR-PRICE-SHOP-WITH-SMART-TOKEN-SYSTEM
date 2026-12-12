@@ -1,6 +1,6 @@
 # Customer portal
 
-Sign in as a customer to edit your profile, register a ration card, search active shops, and view your current-month allocations. Search accepts shop name, shop code, internal shop ID, district, locality, and address. Use the district filter to narrow an area. The list shows cataloged shops and their listed working hours.
+Sign in as a customer to edit your profile, register a ration card, find ration shops, and view your current-month allocations. Search accepts shop name, shop code, internal shop ID, district, locality, taluk, and address. Use the district filter to narrow the results. The list shows working hours when available.
 
 ## Configuration
 
@@ -32,3 +32,14 @@ A manual development API can run the same module through its Python environment.
 Migration 0002_customer adds customer_profiles, ration_cards, commodities and monthly_entitlements and extends ration_shops with catalog metadata. Profile and card records reference users. Monthly entitlements have a composite key of card, month, and commodity and use fixed-precision quantities. Constraints prevent duplicate cards and distribution quantities outside the allocation. Customer documents and entitlement responses use no-store caching, and only the owner may access them through these routes.
 
 The development browser suite includes a simulated customer flow and an optional live PostgreSQL case. The live case expects FPS_E2E_CUSTOMER_FIXTURE to contain an isolated customer's email, password, masked card string, and catalog shop details. The fixture has one monthly entitlement with 16.875 kg remaining. The backend suite checks migration, role and record isolation, duplicate normalization, and search results.
+## Official Tamil Nadu shop directory
+
+The Find shops page includes 34,770 records across all 38 districts from the [BharatMaps DoFD PDS 2023 snapshot](https://bharatmaps.gov.in/BharatMapsMVC/Home/Map). The import uses the [archived Parquet file](https://github.com/ramSeraph/indian_facilities/releases/download/govt-services/Bharatmaps_DoFD_PDS_2023.parquet). Listings show the source year, shop code, district, and locality and taluk when provided. Confirm current shop details through [TNPDS](https://www.tnpds.gov.in/). SmartRation booking is available for managed shops.
+
+To load the directory, migrate the target database to head, install DuckDB in the backend maintenance environment, and run from the backend directory with the target `DATABASE_URL`:
+
+```text
+python -m app.core.official_shop_import /path/to/Bharatmaps_DoFD_PDS_2023.parquet
+```
+
+The command validates the file checksum, maps historical district spellings to the current directory, and checks all 38 districts before committing. Rerunning the same snapshot preserves listing IDs and existing shop records.

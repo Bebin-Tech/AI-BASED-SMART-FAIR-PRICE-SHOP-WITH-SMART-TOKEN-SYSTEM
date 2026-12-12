@@ -46,7 +46,7 @@ export function ShopDiscoveryPage() {
   const district = params.get('district_id') || ''
   const rawPage = Number(params.get('page'))
   const page = Number.isInteger(rawPage) && rawPage > 0 && rawPage <= 8334 ? rawPage : 1
-  const filters = new URLSearchParams({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
+  const filters = new URLSearchParams({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, include_directory: 'true' })
   if (query) filters.set('q', query)
   if (district) filters.set('district_id', district)
   const resource = useCustomerQuery(`/shops?${filters}`)
@@ -103,10 +103,12 @@ export function ShopDetailsPage() {
           <Location shop={shop} />
           <dl className="account-details">
             <div><dt>{t('shopCode')}</dt><dd>{shop.code}</dd></div>
+            {shop.taluk && <div><dt>{t('shopTaluk')}</dt><dd>{shop.taluk}</dd></div>}
             <div><dt>{t('address')}</dt><dd>{shop.address || t('notListed')}</dd></div>
             <div><dt>{t('workingHours')}</dt><dd>{shop.working_hours || t('notListed')}</dd></div>
           </dl>
-          <Link className="accent action-link" to="book">{t('bookSlot')}</Link>
+          {shop.directory_only ? <p>{t('officialShopSource')}</p> :
+            <Link className="accent action-link" to="book">{t('bookSlot')}</Link>}
         </>
       )}
       <Link className="action-link" to={`/portal/customer/shops${search}`}>{t('backToShops')}</Link>

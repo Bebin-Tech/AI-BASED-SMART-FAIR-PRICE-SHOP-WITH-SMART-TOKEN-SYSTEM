@@ -23,6 +23,16 @@ class CustomerProfile(CreatedAt, UpdatedAt, Base):
     district_id: Mapped[UUID] = mapped_column(ForeignKey("districts.id"), index=True)
 
 
+class OfficialShop(Base):
+    __tablename__ = "official_shops"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    district_id: Mapped[UUID] = mapped_column(ForeignKey("districts.id"), index=True)
+    locality: Mapped[str | None] = mapped_column(String(100))
+    taluk: Mapped[str | None] = mapped_column(String(100))
+
+
 class RationCard(CreatedAt, UpdatedAt, Base):
     __tablename__ = "ration_cards"
     __table_args__ = (CheckConstraint("household_size BETWEEN 1 AND 30", name="ck_ration_cards_household_size"),)

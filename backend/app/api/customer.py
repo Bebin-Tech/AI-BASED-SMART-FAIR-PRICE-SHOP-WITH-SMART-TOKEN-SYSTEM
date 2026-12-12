@@ -3,11 +3,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
-from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, RationCard
+from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, OfficialShop, RationCard
 from app.models.identity import AuditLog, District, Role, Shop, User
 from app.schemas.customer import Card, CardInput, DistrictPage, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary
 from app.services import bookings, inventory
@@ -120,34 +120,61 @@ def shop_summary(shop: Shop, district_name: str) -> ShopSummary:
     )
 
 
+def official_shops():
+    return select(
+        OfficialShop.id, OfficialShop.code, (literal("Fair Price Shop ") + OfficialShop.code).label("name"),
+        OfficialShop.locality, literal(None, String()).label("address"),
+        literal(None, String()).label("working_hours"), OfficialShop.district_id,
+        District.name.label("district_name"), OfficialShop.taluk, literal(True).label("directory_only"),
+    ).join(District, District.id == OfficialShop.district_id)
+
+
+def discovery_shops(include_directory: bool):
+    managed = select(
+        Shop.id, Shop.code, Shop.name, Shop.locality, Shop.address, Shop.working_hours,
+        Shop.district_id, District.name.label("district_name"), literal(None, String()).label("taluk"),
+        literal(False).label("directory_only"),
+    ).join(District, District.id == Shop.district_id).where(Shop.is_active.is_(True))
+    if not include_directory:
+        return managed.subquery()
+    duplicate = select(Shop.id).where(Shop.code == OfficialShop.code, Shop.is_active.is_(True)).exists()
+    return managed.union_all(official_shops().where(~duplicate)).subquery()
+
+
 @router.get("/shops")
 def list_shops(
     db: DB, customer: Customer, q: Search = "", district_id: UUID | None = None,
-    limit: PageSize = 12, offset: Offset = 0,
+    limit: PageSize = 12, offset: Offset = 0, include_directory: bool = False,
 ) -> ShopPage:
-    query = active_shops()
+    catalog = discovery_shops(include_directory)
+    fields = catalog.c
+    query = select(catalog)
     if district_id:
-        query = query.where(Shop.district_id == district_id)
+        query = query.where(fields.district_id == district_id)
     if term := q.strip():
         conditions = [
             column.icontains(term, autoescape=True)
-            for column in (Shop.name, Shop.code, Shop.locality, Shop.address, District.name)
+            for column in (fields.name, fields.code, fields.locality, fields.taluk, fields.address, fields.district_name)
         ]
         try:
-            conditions.append(Shop.id == UUID(term))
+            conditions.append(fields.id == UUID(term))
         except ValueError:
             pass
         query = query.where(or_(*conditions))
-    rows = db.execute(query.order_by(Shop.name, Shop.id).offset(offset).limit(limit + 1)).all()
-    return ShopPage(items=[shop_summary(*row) for row in rows[:limit]], has_more=len(rows) > limit)
+    rows = db.execute(query.order_by(fields.directory_only, fields.name, fields.id)
+                      .offset(offset).limit(limit + 1)).mappings().all()
+    return ShopPage(items=[ShopSummary.model_validate(row) for row in rows[:limit]], has_more=len(rows) > limit)
 
 
 @router.get("/shops/{shop_id}")
 def get_shop(shop_id: UUID, db: DB, customer: Customer) -> ShopSummary:
     row = db.execute(active_shops().where(Shop.id == shop_id)).one_or_none()
-    if row is None:
-        raise HTTPException(404, "Shop not found")
-    return shop_summary(*row)
+    if row is not None:
+        return shop_summary(*row)
+    official = db.execute(official_shops().where(OfficialShop.id == shop_id)).mappings().one_or_none()
+    if official is not None:
+        return ShopSummary.model_validate(official)
+    raise HTTPException(404, "Shop not found")
 
 
 @router.get("/entitlements")

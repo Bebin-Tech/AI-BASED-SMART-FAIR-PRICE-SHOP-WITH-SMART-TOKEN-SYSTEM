@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.security import passwords
 from app.main import create_app
-from app.models.customer import Commodity, MonthlyEntitlement, RationCard
+from app.models.customer import Commodity, MonthlyEntitlement, OfficialShop, RationCard
 from app.models.identity import District, Role, Shop, User
 
 BASE = "/api/v1/customer"
@@ -77,6 +77,28 @@ def test_district_directory_without_registered_shops(app_client):
     assert names[0] == "Ariyalur" and names[-1] == "Virudhunagar"
     result = app_client.get(f"{BASE}/districts", headers=headers, params={"q": "nilgiris"}).json()
     assert [district["name"] for district in result["items"]] == ["The Nilgiris"]
+
+
+def test_official_shop_discovery_keeps_managed_shops_separate(app_client):
+    chennai, madurai, _, _ = catalog(app_client)
+    with Session(app_client.app.state.engine, expire_on_commit=False) as db, db.begin():
+        district = db.scalar(select(District).where(District.name == "Madurai"))
+        listing = OfficialShop(code="13AA001PN", district_id=district.id, locality="Melur", taluk="Melur")
+        db.add_all([listing, OfficialShop(code="MD-101", district_id=district.id)])
+    headers = customer(app_client, "officialshops")
+    url = f"{BASE}/shops"
+    params = {"include_directory": "true", "district_id": madurai}
+    results = app_client.get(url, headers=headers, params=params).json()["items"]
+    assert [(row["code"], row["directory_only"]) for row in results] == [("MD-101", False), (listing.code, True)]
+    for term in (listing.code, "Melur"):
+        results = app_client.get(url, headers=headers, params={**params, "q": term}).json()["items"]
+        assert [row["id"] for row in results] == [str(listing.id)]
+    assert app_client.get(url, headers=headers, params={**params, "district_id": chennai, "q": listing.code}).json()["items"] == []
+    assert app_client.get(url, headers=headers, params={"q": listing.code}).json()["items"] == []
+    details = app_client.get(f"{url}/{listing.id}", headers=headers).json()
+    assert details["directory_only"] and details["taluk"] == "Melur" and details["address"] is None
+    assert app_client.get(f"{url}/{listing.id}/slots", headers=headers,
+                          params={"date": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()}).status_code == 404
 
 
 def test_card_privacy_duplicate_detection_and_retry(app_client):
