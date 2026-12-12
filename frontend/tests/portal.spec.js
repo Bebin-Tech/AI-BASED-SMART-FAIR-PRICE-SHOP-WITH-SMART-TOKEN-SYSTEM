@@ -97,12 +97,37 @@ for (const entry of roles) {
     await expect(page.getByRole('heading', { name: 'Access restricted' })).toBeVisible()
     await expect(page.getByText('portal-test@example.com')).toHaveCount(0)
     await page.getByRole('link', { name: 'Return to your portal' }).click()
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    const logout = page.getByRole('button', { name: 'Logout', exact: true })
+    await logout.click()
+    const dialog = page.getByRole('dialog', { name: 'Log out of SmartRation?' })
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(home))
+    await logout.click()
+    await dialog.getByRole('button', { name: 'Logout', exact: true }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
     await page.goto(`${home}/account`)
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 }
+
+test('mobile logout dialog stays on screen and Escape keeps the customer signed in', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await mockAuth(page, 'CUSTOMER')
+  await page.goto('/portal/customer')
+  await signIn(page, 'portal-test@example.com', 'accepted-password')
+  const logout = page.getByRole('button', { name: 'Logout', exact: true })
+  await expect(logout).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await logout.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  expect((await dialog.boundingBox()).width).toBeLessThan(360)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(logout).toBeFocused()
+  await expect(page).toHaveURL(/\/portal\/customer$/)
+})
 
 test('login rejects invalid credentials and opens a valid deep link after sign-in', async ({ page }) => {
   const loginCount = await mockAuth(page, 'CUSTOMER')
@@ -199,7 +224,8 @@ for (const entry of roles) {
       await menu.getByRole('link', { name: 'Service status' }).click()
       await expect(page.getByText('The API is connected to the database.')).toBeVisible()
     }
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await page.getByRole('button', { name: 'Logout', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Logout', exact: true }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 }

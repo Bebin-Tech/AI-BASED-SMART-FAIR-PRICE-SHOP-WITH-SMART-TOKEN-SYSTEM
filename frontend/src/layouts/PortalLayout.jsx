@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { LanguageSwitch } from '../components/LanguageSwitch'
-import { Button } from '../components/ui'
+import { Button, ConfirmDialog } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { useLanguage } from '../context/language'
 import { usePreferences } from '../context/preferences'
@@ -91,6 +91,7 @@ export function PortalLayout() {
   }, [menuOpen])
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const { role } = session.account
   const root = rolePaths[role]
   const customer = role === 'CUSTOMER'
@@ -134,7 +135,17 @@ export function PortalLayout() {
           <LanguageSwitch />
           <Link to="/preferences">{t('accessibilitySettings')}</Link>
           <ProfileMenu root={root} customer={customer} />
-          <Button type="button" variant="secondary" disabled={pending} onClick={logout}>{t(pending ? 'signingOut' : 'signOut')}</Button>
+          <ConfirmDialog title={t('logoutConfirmTitle')} description={t('logoutConfirmDescription')}
+            className="logout-confirmation"
+            trigger={<Button type="button" variant="danger" className="logout-button">{t('signOut')}</Button>}
+            confirmLabel={t(pending ? 'signingOut' : 'signOut')} cancelLabel={t('logoutCancel')}
+            pending={pending} onConfirm={logout} open={confirmLogout} onOpenChange={open => {
+              if (pending) return
+              setConfirmLogout(open)
+              setFailed(false)
+            }}>
+            {failed && <p className="error" role="alert">{t('signOutError')}</p>}
+          </ConfirmDialog>
         </div>
       </header>
       <aside className="sidebar" ref={sidebar}>
@@ -164,7 +175,6 @@ export function PortalLayout() {
       </aside>
       <div className="portal-body">
         <main className="portal-content" id="main" tabIndex={-1}>
-          {failed && <p className="error" role="alert">{t('signOutError')}</p>}
           <OfflineBanner />
           <OperatorShopProvider key={session.account.id}>
             <motion.div initial={reduced ? false : { opacity: 0, y: 4 }}

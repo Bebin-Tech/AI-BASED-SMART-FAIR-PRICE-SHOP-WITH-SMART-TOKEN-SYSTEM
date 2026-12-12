@@ -72,6 +72,8 @@ html[lang="ta"] :is(body,h1,h2) { font-family: "Noto Sans Tamil Variable", "Nirm
 .secondary { color: var(--color-text); background: var(--surface); border-color: var(--control-border); }
 .accent { background: var(--color-accent-400); color: #201500; }
 .danger { background: var(--danger-bg); color: var(--color-danger); border-color: currentColor; }
+.danger.logout-button { background: transparent; }
+.danger.logout-button:hover { background: var(--danger-bg); }
 .ghost { background: transparent; color: var(--blue); }
 :is(.secondary,.ghost):hover:not(:disabled) { background: var(--color-primary-50); }
 [data-size="sm"] { min-height: 36px; padding: .3rem .65rem; font-size: .875rem; }
@@ -121,6 +123,7 @@ html[lang="ta"] :is(body,h1,h2) { font-family: "Noto Sans Tamil Variable", "Nirm
   box-shadow: var(--shadow-md); color: var(--color-text);
 }
 .civic-modal h2 { margin-bottom: .75rem; }
+.civic-modal.logout-confirmation { width: min(22rem, calc(100% - 2rem)); }
 .civic-modal .row-actions { justify-content: flex-end; margin-top: 1rem; }
 .civic-modal input { width: 100%; border: 1px solid var(--control-border); border-radius: 8px; padding: 10px; margin-block: 12px; }
 .civic-command-results { display: grid; }

@@ -94,11 +94,14 @@ export function Modal({ open, onOpenChange, trigger, title, description, childre
   </Dialog.Root>
 }
 
-export function ConfirmDialog({ title, description, trigger, confirmLabel, pending, onConfirm, open, onOpenChange }) {
+export function ConfirmDialog({
+  title, description, trigger, confirmLabel, cancelLabel, pending, onConfirm, open, onOpenChange, children, className,
+}) {
   const { t } = useLanguage()
-  return <Modal {...{ title, description, trigger, open, onOpenChange }}>
+  return <Modal {...{ title, description, trigger, open, onOpenChange, className }}>
+    {children}
     <div className="row-actions">
-      <Dialog.Close asChild><Button type="button" variant="secondary" disabled={pending}>{t('closeDialog')}</Button></Dialog.Close>
+      <Dialog.Close asChild><Button type="button" variant="secondary" disabled={pending}>{cancelLabel ?? t('closeDialog')}</Button></Dialog.Close>
       <Button type="button" variant="danger" loading={pending} onClick={onConfirm}>{confirmLabel}</Button>
     </div>
   </Modal>
