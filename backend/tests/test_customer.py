@@ -104,6 +104,36 @@ def test_official_shop_discovery_keeps_managed_shops_separate(app_client):
                           params={"date": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()}).status_code == 404
 
 
+def test_nearest_shops_orders_mapped_coordinates_and_filters(app_client):
+    chennai, madurai, _, _ = catalog(app_client)
+    with Session(app_client.app.state.engine) as db, db.begin():
+        district = db.scalar(select(District).where(District.name == "Madurai"))
+        db.add_all([
+            OfficialShop(code="NEAR", district_id=district.id, latitude=10, longitude=78),
+            OfficialShop(code="MD-101", district_id=district.id, latitude=10.01, longitude=78),
+            OfficialShop(code="FAR", district_id=district.id, latitude=11, longitude=78),
+            OfficialShop(code="UNMAPPED", district_id=district.id),
+        ])
+    headers = customer(app_client, "nearest")
+    path = f"{BASE}/shops/nearest"
+    location = {"latitude": 10, "longitude": 78}
+    assert app_client.post(path, json=location).status_code == 401
+    assert app_client.post(path, headers=headers, json={**location, "latitude": 91}).status_code == 422
+    response = app_client.post(path, headers=headers, json={**location, "limit": 2, "district_id": madurai})
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    data = response.json()
+    assert [row["code"] for row in data["items"]] == ["NEAR", "MD-101"]
+    assert [row["distance_km"] for row in data["items"]] == [0, 1.112]
+    assert data["items"][1]["directory_only"] is False
+    assert data["has_more"]
+    second = app_client.post(path, headers=headers, json={**location, "offset": 2}).json()
+    assert [row["code"] for row in second["items"]] == ["FAR"]
+    filtered = app_client.post(path, headers=headers, json={**location, "q": "FAR"}).json()
+    assert [row["code"] for row in filtered["items"]] == ["FAR"]
+    assert app_client.post(path, headers=headers, json={**location, "district_id": chennai}).json()["items"] == []
+
+
 def test_card_privacy_duplicate_detection_and_retry(app_client):
     first = customer(app_client, "first")
     second = customer(app_client, "second")

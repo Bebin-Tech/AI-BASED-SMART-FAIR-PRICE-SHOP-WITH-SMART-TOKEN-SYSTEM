@@ -1,15 +1,19 @@
 import hmac
+from math import asin, cos, radians, sqrt
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Float, String, func, literal, or_, select
+from sqlalchemy import Float, String, and_, func, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import DB, Principal, require_roles
 from app.models.customer import Commodity, CustomerProfile, HouseholdRepresentative, MonthlyEntitlement, OfficialShop, RationCard
 from app.models.identity import AuditLog, District, Role, Shop, User
-from app.schemas.customer import Card, CardInput, DistrictPage, EntitlementPage, Profile, ProfileInput, ShopPage, ShopSummary
+from app.schemas.customer import (
+    Card, CardInput, DistrictPage, EntitlementPage, NearbyShop, NearbyShopPage,
+    NearestShopSearch, Profile, ProfileInput, ShopPage, ShopSummary,
+)
 from app.services import bookings, inventory
 
 router = APIRouter(prefix="/api/v1/customer", tags=["customer"])
@@ -129,26 +133,26 @@ def official_shops():
     ).join(District, District.id == OfficialShop.district_id)
 
 
-def discovery_shops(include_directory: bool):
+def discovery_shops(include_directory: bool, *, with_coordinates: bool = False):
     managed = select(
         Shop.id, Shop.code, Shop.name, Shop.locality, Shop.address, Shop.working_hours,
         Shop.district_id, District.name.label("district_name"), literal(None, String()).label("taluk"),
         literal(False).label("directory_only"),
-        literal(None, String()).label("details_source"), literal(None, Float()).label("latitude"),
-        literal(None, Float()).label("longitude"),
+        literal(None, String()).label("details_source"),
+        OfficialShop.latitude if with_coordinates else literal(None, Float()).label("latitude"),
+        OfficialShop.longitude if with_coordinates else literal(None, Float()).label("longitude"),
     ).join(District, District.id == Shop.district_id).where(Shop.is_active.is_(True))
+    if with_coordinates:
+        managed = managed.join(OfficialShop, and_(OfficialShop.code == Shop.code, OfficialShop.district_id == Shop.district_id))
     if not include_directory:
         return managed.subquery()
-    duplicate = select(Shop.id).where(Shop.code == OfficialShop.code, Shop.is_active.is_(True)).exists()
-    return managed.union_all(official_shops().where(~duplicate)).subquery()
+    duplicate = select(Shop.id).where(Shop.code == OfficialShop.code, Shop.is_active.is_(True))
+    if with_coordinates:
+        duplicate = duplicate.where(Shop.district_id == OfficialShop.district_id)
+    return managed.union_all(official_shops().where(~duplicate.exists())).subquery()
 
 
-@router.get("/shops")
-def list_shops(
-    db: DB, customer: Customer, q: Search = "", district_id: UUID | None = None,
-    limit: PageSize = 12, offset: Offset = 0, include_directory: bool = False,
-) -> ShopPage:
-    catalog = discovery_shops(include_directory)
+def filtered_shops(catalog, q, district_id):
     fields = catalog.c
     query = select(catalog)
     if district_id:
@@ -163,9 +167,44 @@ def list_shops(
         except ValueError:
             pass
         query = query.where(or_(*conditions))
+    return query
+
+
+@router.get("/shops")
+def list_shops(
+    db: DB, customer: Customer, q: Search = "", district_id: UUID | None = None,
+    limit: PageSize = 12, offset: Offset = 0, include_directory: bool = False,
+) -> ShopPage:
+    catalog = discovery_shops(include_directory)
+    fields = catalog.c
+    query = filtered_shops(catalog, q, district_id)
     rows = db.execute(query.order_by(fields.directory_only, fields.name, fields.id)
                       .offset(offset).limit(limit + 1)).mappings().all()
     return ShopPage(items=[ShopSummary.model_validate(row) for row in rows[:limit]], has_more=len(rows) > limit)
+
+
+@router.post("/shops/nearest")
+def nearest_shops(data: NearestShopSearch, db: DB, customer: Customer, response: Response) -> NearbyShopPage:
+    response.headers["Cache-Control"] = "no-store"
+    catalog = discovery_shops(include_directory=True, with_coordinates=True)
+    fields = catalog.c
+    lat = radians(data.latitude)
+    # The haversine term increases with distance. Sort by it before converting the returned page to kilometres.
+    distance = (
+        func.power(func.sin((func.radians(fields.latitude) - lat) / 2), 2)
+        + cos(lat) * func.cos(func.radians(fields.latitude))
+        * func.power(func.sin((func.radians(fields.longitude) - radians(data.longitude)) / 2), 2)
+    ).label("distance_term")
+    query = filtered_shops(catalog, data.q, data.district_id).add_columns(distance).where(
+        fields.latitude.is_not(None), fields.longitude.is_not(None),
+    )
+    rows = db.execute(query.order_by(distance, fields.id).offset(data.offset).limit(data.limit + 1)).mappings().all()
+    return NearbyShopPage(
+        items=[NearbyShop.model_validate({
+            **row, "distance_km": round(12742 * asin(sqrt(min(1.0, max(0.0, row["distance_term"])))), 3),
+        }) for row in rows[:data.limit]],
+        has_more=len(rows) > data.limit,
+    )
 
 
 @router.get("/shops/{shop_id}")

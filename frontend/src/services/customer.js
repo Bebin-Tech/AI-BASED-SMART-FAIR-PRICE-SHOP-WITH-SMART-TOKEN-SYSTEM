@@ -13,6 +13,11 @@ export async function saveCustomer(token, path, payload) {
   return data
 }
 
+export async function findNearestShops(token, search, signal) {
+  const { data } = await api.post('/shops/nearest', JSON.parse(search), config(token, signal))
+  return data
+}
+
 export async function readDistricts(token, signal) {
   const limit = 100
   const items = []

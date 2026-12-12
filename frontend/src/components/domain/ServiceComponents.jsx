@@ -88,12 +88,15 @@ export function StatCard({ label, value }) {
 }
 
 export function ShopCard({ shop, search }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   return <article className="shop-card civic-shop">
     <div className="civic-shop-heading"><Store size={22} strokeWidth={1.75} aria-hidden="true" /><h2>{shop.name}</h2></div>
     <p className="muted">{[shop.locality, shop.district_name].filter(Boolean).join(' · ')}</p>
     <p><span className="muted">{t('shopCode')}</span> {shop.code}</p>
     {shop.directory_only && <p className="muted">{t('officialShopListing')}</p>}
+    {Number.isFinite(shop.distance_km) && <p>
+      {new Intl.NumberFormat(language === 'ta' ? 'ta-IN' : 'en-IN', { maximumFractionDigits: 2 }).format(shop.distance_km)} {t('distanceKm')}
+    </p>}
     {shop.working_hours && <p><span className="muted">{t('workingHours')}</span> {shop.working_hours}</p>}
     <ButtonLink to={`${shop.id}${search}`}>{t('shopDetails')} <span className="sr-only">{shop.name}</span></ButtonLink>
   </article>

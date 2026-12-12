@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { ShopCard } from '../../components/domain/ServiceComponents'
 import { Panel } from '../../components/ui'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../context/language'
-import { useCustomerQuery } from '../../hooks/useCustomerQuery'
+import { useCustomerQuery, useResourceQuery } from '../../hooks/useCustomerQuery'
+import { findNearestShops } from '../../services/customer'
 import { LoadState } from './CustomerRecords'
 
 const PAGE_SIZE = 12
@@ -40,6 +42,9 @@ function Location({ shop }) {
 
 export function ShopDiscoveryPage() {
   const { t } = useLanguage()
+  const [position, setPosition] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState('')
   const [params, setParams] = useSearchParams()
   const { search } = useLocation()
   const query = params.get('q') || ''
@@ -49,7 +54,11 @@ export function ShopDiscoveryPage() {
   const filters = new URLSearchParams({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, include_directory: 'true' })
   if (query) filters.set('q', query)
   if (district) filters.set('district_id', district)
-  const resource = useCustomerQuery(`/shops?${filters}`)
+  const ordinary = useCustomerQuery(position ? null : `/shops?${filters}`)
+  const nearest = useResourceQuery(position ? JSON.stringify({
+    ...position, q: query, district_id: district || null, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE,
+  }) : null, findNearestShops)
+  const resource = position ? nearest : ordinary
   const districts = useCustomerQuery('/districts')
 
   function updateSearch(term, districtId, nextPage = 1) {
@@ -60,12 +69,44 @@ export function ShopDiscoveryPage() {
     setParams(next)
   }
 
+  function useLocationSearch() {
+    setLocationError('')
+    if (!navigator.geolocation) {
+      setLocationError('locationUnavailable')
+      return
+    }
+    setLocating(true)
+    if (page > 1) updateSearch(query, district)
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setPosition({
+        latitude: Number(coords.latitude.toFixed(4)),
+        longitude: Number(coords.longitude.toFixed(4)),
+      })
+      setLocating(false)
+    }, error => {
+      setLocationError(error.code === 1 ? 'locationDenied' : 'locationUnavailable')
+      setLocating(false)
+    }, { timeout: 10000 })
+  }
+
   return (
     <Panel>
       <h1>{t('findShops')}</h1>
       {districts.status === 'ready' ? (
         <ShopFilters key={`${query}:${district}`} districts={districts.data} query={query} selected={district} onSearch={updateSearch} />
       ) : <LoadState resource={districts} />}
+      <div className="pagination">
+        <button type="button" className="secondary" disabled={locating} onClick={useLocationSearch}>
+          {t(locating ? 'locatingShops' : 'useMyLocation')}
+        </button>
+        {position && <button type="button" className="secondary" disabled={locating} onClick={() => {
+          setPosition(null)
+          setLocationError('')
+          if (page > 1) updateSearch(query, district)
+        }}>{t('clearShopLocation')}</button>}
+      </div>
+      {locationError && <p role="status">{t(locationError)}</p>}
+      {position && <p className="muted">{t('nearestShopNote')}</p>}
       <LoadState resource={resource} />
       {resource.data && (
         <>

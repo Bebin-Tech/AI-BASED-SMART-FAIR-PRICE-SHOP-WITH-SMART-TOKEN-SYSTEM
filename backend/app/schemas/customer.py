@@ -76,6 +76,26 @@ class ShopPage(BaseModel):
     has_more: bool
 
 
+class NearestShopSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+    q: Annotated[str, Field(max_length=120)] = ""
+    district_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=100)] = 12
+    offset: Annotated[int, Field(ge=0, le=100_000)] = 0
+
+
+class NearbyShop(ShopSummary):
+    distance_km: float
+
+
+class NearbyShopPage(BaseModel):
+    items: list[NearbyShop]
+    has_more: bool
+
+
 class EntitlementItem(BaseModel):
     commodity_id: UUID
     name: str
